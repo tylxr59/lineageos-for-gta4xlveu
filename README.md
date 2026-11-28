@@ -50,12 +50,13 @@ See [tested features](docs/testing.md) for what remains unverified.
 
 ## 📥 Downloads
 
-**[Download the November security follow-up](https://github.com/tylxr59/lineageos-for-gta4xlveu/releases/tag/lineage-24.0-20261105-gta4xlveu-1793916221)** — LineageOS 24.0 / Android 17,
-platform security patch **2026-11-01**, build **1793916221**. Adds reviewed HID,
-network, Bluetooth SCO, task-cleanup and display HDR bounds fixes. Signed no-wipe
-installation, encrypted-data/setup, hardware, kernel, recovery and powered-off
-charging checks passed. Closed-source firmware coverage remains unverified;
-this does not establish full November 5 security coverage.
+**[Download the late-November maintenance update](https://github.com/tylxr59/lineageos-for-gta4xlveu/releases/tag/lineage-24.0-20261128-gta4xlveu-1795884558)** — LineageOS 24.0 / Android 17,
+platform security patch **2026-11-01**, build **1795884558**. Fixes the microphone
+going silent when another app holds it open ([#8](https://github.com/tylxr59/lineageos-for-gta4xlveu/issues/8)),
+restores the normal level for camera-video audio, and merges upstream LineageOS
+(including WebView 158) and the shared Qualcomm kernel. Signed no-wipe
+installation, encrypted-data/setup, recovery and an automated hardware smoke
+suite passed. Closed-source vendor firmware remains at 2025-05-01.
 
 Each release includes the ROM, matching recovery/vbmeta package, SHA-256
 checksums, and its exact source manifest. Later builds appear under

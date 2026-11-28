@@ -3,7 +3,9 @@
 ## Late-November maintenance release 1795884558 (2026-11-28)
 
 Owner asked to ship now rather than wait for the December ASB. Build 1795884558
-(tag lineage-24.0-20261128-gta4xlveu-1795884558) adds device `7a781a4` (issue 8
+(tag lineage-24.0-20261128-gta4xlveu-1795884558) is PUBLISHED; public release,
+feed and resolved.xml match, with all 12 assets and the host/tablet feed verified.
+ROM SHA256 7301bfb7f917c745bcdb734b1acfd51a0a12a1448b51592a37f6e9c64ebd4733. It adds device `7a781a4` (issue 8
 concurrent-capture policy fix `7d94767`, camcorder gain and unprocessed-mic
 route), kernel `259f885f2` (Lineage base through `6513d2ab8`, which fixes the
 swapped freezer `cgroup_leave_frozen` arguments), and frameworks/av `f9b4995`
@@ -148,8 +150,8 @@ branches should remain intact; use maintained work branches in the source forks.
 
 Read docs/building.md, docs/port-findings.md, docs/testing.md, and docs/ota.md first.
 `manifests/known-good.xml` retains the earlier tested development prototype;
-`manifests/resolved.xml` pins released1793916221: device `dd2a0d3`, kernel
-`be84fa84d`, vendor `ec725c3`, Pixel `d4f83b6`, frameworks/av `a7dd9c12`,
+`manifests/resolved.xml` pins released 1795884558: device `7a781a4`, kernel
+`259f885f2`, vendor `ec725c3`, Pixel `d4f83b6`, frameworks/av `f9b4995`,
 system/bpf `c2621ec`, active CAF display `64fd995`. Public release/feed and tested installation match.
 `manifests/gta4xlveu.xml` pins the same seven maintained forks; dated candidate
 snapshots retain staging history. Use exact tested SHAs, not moving branch tips

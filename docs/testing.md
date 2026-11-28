@@ -34,6 +34,10 @@ system/bpf and display unchanged.
   to camera-video/Recorder audio, AirPods, powered-off charging.
 - Cleanup: marker and probe files removed; USB mode restored; normal UID 2000.
   Rooted debugging was enabled by the owner for this session.
+- Published as [release 1795884558](https://github.com/tylxr59/lineageos-for-gta4xlveu/releases/tag/lineage-24.0-20261128-gta4xlveu-1795884558).
+  All 12 asset sizes and GitHub SHA256 digests, a fresh ROM download and
+  checksums, and the canonical 13-entry HTTPS feed on the host and tablet match.
+  No older-to-newer public Updater install is claimed; the tablet already ran this build.
 
 ## November5 source follow-up1793916221 — released and verified
 

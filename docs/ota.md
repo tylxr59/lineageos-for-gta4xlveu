@@ -241,6 +241,15 @@ installation is claimed. Rooted debugging is off, and temporary probes/markers
 were removed. Existing AVB/vendor/version-override and certification limits remain.
 
 
+## Published late-November maintenance 1795884558
+
+Owner-authorized [release 1795884558](https://github.com/tylxr59/lineageos-for-gta4xlveu/releases/tag/lineage-24.0-20261128-gta4xlveu-1795884558)
+publishes the exact signed, locally tested bundle with the unchanged identity.
+All 12 assets were uploaded before the feed commit. Sizes, digests, a fresh ROM
+download and the canonical 13-entry feed on the host and tablet were verified.
+The tablet already ran this build, so no separate older-to-newer public
+Updater install is claimed. See [testing](testing.md).
+
 ## Published November kernel/display follow-up1793916221
 
 Owner-authorized [release1793916221](https://github.com/tylxr59/lineageos-for-gta4xlveu/releases/tag/lineage-24.0-20261105-gta4xlveu-1793916221) publishes the exact signed locally

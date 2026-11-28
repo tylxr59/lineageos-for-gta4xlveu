@@ -1,6 +1,6 @@
 # Changes
 
-November security follow-up [1793916221](https://github.com/tylxr59/lineageos-for-gta4xlveu/releases/tag/lineage-24.0-20261105-gta4xlveu-1793916221) is published after completed signed local validation. Platform security patch2026-11-01; eight closed firmware coverage entries remain unverified.
+Late-November maintenance [1795884558](https://github.com/tylxr59/lineageos-for-gta4xlveu/releases/tag/lineage-24.0-20261128-gta4xlveu-1795884558) is published after signed local validation. Platform security patch 2026-11-01.
 
 Changes maintained by this project, with links to their implementation commits.
 Device, kernel, vendor and shared Pixel HAL links point to separate source
@@ -18,7 +18,11 @@ Nothing yet.
 
 ## 2026-11-28 — Late-November maintenance
 
-Build 1795884558; pins [release-20261128-forks.xml](manifests/candidates/release-20261128-forks.xml).
+[Release 1795884558](https://github.com/tylxr59/lineageos-for-gta4xlveu/releases/tag/lineage-24.0-20261128-gta4xlveu-1795884558)
+publishes the exact tested signed bundle (ROM SHA256
+`7301bfb7f917c745bcdb734b1acfd51a0a12a1448b51592a37f6e9c64ebd4733`). All 12 public
+asset sizes and GitHub digests, a fresh ROM download and checksums, and the
+canonical 13-entry HTTPS feed on the host and tablet match. Pins: [release-20261128-forks.xml](manifests/candidates/release-20261128-forks.xml).
 Validation is recorded in [testing](docs/testing.md#late-november-maintenance1795884558--2026-11-28).
 
 - Concurrent microphone captures now share one HAL stream. A second recorder

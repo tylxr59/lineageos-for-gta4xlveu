@@ -1,5 +1,10 @@
 # December 2026 update preparation
 
+**Update 2026-11-28:** the owner chose to ship this merged state early. Build
+1795884558 includes it, plus later upstream (WebView 158, frameworks/base,
+LineageParts) and the shared kernel through `6513d2ab8`. See [testing](testing.md).
+The December ASB work below still applies.
+
 Checked and prepared November 25, 2026 against released build **1793916221**
 and its 1,242-project resolved manifest. The owner chose to integrate merged
 upstream changes now and wait for the December security series before signing,

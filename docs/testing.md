@@ -1,5 +1,40 @@
 # Test status
 
+## Late-November maintenance1795884558 — 2026-11-28
+
+Exact sources: [release-20261128.xml](../manifests/candidates/release-20261128.xml)
+(1,243 projects; 80 differ from 1793916221). Device `7a781a4`, kernel `259f885f2`
+(Lineage base through `6513d2ab8`), frameworks/av `f9b4995`; vendor, Pixel HAL,
+system/bpf and display unchanged.
+
+- Host: incremental build, strict VINTF COMPATIBLE against
+  `4.14.357-openela-perf-g259f885f2138`, kernel config identical to
+  1793916221, BTF verifier pass (171,874 types), 121 APKs/37 APEX/26 nested
+  APK signatures and whole-OTA signature on the existing 47-key identity. DTBO
+  is byte-identical to 1793916221; the kernel is new bytes (freezer fix and a
+  fresh module-signing key).
+- Device: signed no-wipe sideload over 1793916221, then the corrected candidate
+  over the first one (1795881174, which lacked the camcorder/unprocessed fix).
+  Owned data marker checksum, setup flag, FBE unlock, enforcing SELinux and
+  empty crash buffer persisted through both installs and a recovery round trip
+  (owner saw recovery build 20261128 and returned to Android). Live boot, DTBO
+  and recovery partitions match the release images; original vbmeta unchanged.
+- [`tools/device-smoke`](../tools/device-smoke) run: 29 pass, 0 fail. That
+  covers the issue 8 held-recorder case, speaker→MIC/CAMCORDER(stereo)/
+  VOICE_RECOGNITION loopback levels within 4–6 dB of each other, every camera
+  streaming, the hardware AVC encoder plus AVC/HEVC/VP9/AV1 decode, sensors,
+  touchscreen and S Pen devices, Wi-Fi, MTP enumeration, USB charging,
+  sleep/wake, BPF pins, DMA-BUF iterator accounting and a cgroup v2
+  freeze/signal/thaw/kill test. Warnings: rear camera face-down (uniform frame),
+  inherited denials, and kernel WARNING sites `wakeup_source_add`,
+  `gpio_to_desc` and `mem_cgroup_update_lru_size`. The memcg WARN_ONCE fires on
+  each boot from ART's madvise path. mm code is unchanged from 1793916221, but
+  no earlier release was checked for it.
+- Owner: S Pen and rotation pass. **Not hand-checked for this build:** listening
+  to camera-video/Recorder audio, AirPods, powered-off charging.
+- Cleanup: marker and probe files removed; USB mode restored; normal UID 2000.
+  Rooted debugging was enabled by the owner for this session.
+
 ## November5 source follow-up1793916221 — released and verified
 
 [Source review and exact candidate hash](november5-kernel-review.md). Full build,
@@ -69,6 +104,40 @@ See [Assisted GPS evidence](assisted-gps.md) and the
 The earlier OOM/BPF/accounting and hardening fixes are retained with the same
 kernel and native binaries. Older sections preserve their prior validation;
 no new stress, performance or CTS/VTS certification is claimed here.
+
+## Automated device smoke checks
+
+`tools/device-smoke` runs the repeatable part of the hardware matrix over ADB
+with the tablet connected by USB and unlocked. It builds a small probe dex from
+`tools/device-probes/Smoke.java` using the Android checkout's prebuilt JDK, r8
+and SDK. The probe runs through `app_process` as the shell user, so no APK is
+installed. ffmpeg on the host generates the decode clips.
+
+```sh
+tools/device-smoke --expect-timestamp TIMESTAMP \
+  --marker /sdcard/Download/MARKER=SHA256 --root --sleep-wake \
+  --output artifacts/RELEASE/device/smoke.json
+```
+
+| Area | Automated check |
+| --- | --- |
+| System | Build identity, release-keys, FBE unlocked, enforcing, setup flag, crash buffer, data marker |
+| Network | Wi-Fi connected/validated and ping; Bluetooth adapter on |
+| Audio | Speaker-to-mic 1 kHz loopback for MIC, stereo CAMCORDER and VOICE_RECOGNITION, with level relative to MIC; recording while another process holds an idle recorder (issue 8) |
+| Camera | Every Camera2 id opens and streams YUV; image spread flags a covered/dark lens |
+| Video | Hardware encode via screenrecord; AVC, HEVC, VP9 and AV1 clip decode (60/60 frames) |
+| Sensors/input | Accelerometer gravity, gyroscope and light events; touchscreen and S Pen input devices present |
+| Power | USB charging state; optional screen off/on (`--sleep-wake` locks the tablet) |
+| USB | Switch to File Transfer, check MTP enumerates on this host, restore the previous mode |
+| Kernel (`--root`) | Denial and WARNING summaries, no BUG/Oops, BPF pins, DMA-BUF iterator accounting, cgroup v2 freeze/signal/thaw/kill |
+
+The speaker plays two short tones; media volume 0 skips the loopback. A rear
+camera lying face-down reports a uniform image (WARN). This device already logs
+inherited kernel WARNINGs (for example `wakeup_source_add` at boot), so WARNING
+sites are reported, not failed; BUG/Oops fails. Still manual: S Pen drawing,
+physical rotation, listening to audio quality, headset/AirPods unless
+connected, and powered-off charging. The tool restores USB mode and the adb root
+state and removes its files.
 
 ## Community reports
 

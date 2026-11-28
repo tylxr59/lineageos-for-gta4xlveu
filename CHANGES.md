@@ -14,17 +14,36 @@ certification. Published releases are immutable; fixes appear in new builds.
 
 ## Unreleased
 
-Preparation only; not signed, installed or released. See
-[December 2026 preparation](docs/december-2026-prep.md).
+Nothing yet.
 
+## 2026-11-28 — Late-November maintenance
+
+Build 1795884558; pins [release-20261128-forks.xml](manifests/candidates/release-20261128-forks.xml).
+Validation is recorded in [testing](docs/testing.md#late-november-maintenance1795884558--2026-11-28).
+
+- Concurrent microphone captures now share one HAL stream. A second recorder
+  previously got a compressed-capture path that delivers no audio on this tablet,
+  so an idle recorder held by a background app silenced the foreground recorder
+  or camera ([#8](https://github.com/tylxr59/lineageos-for-gta4xlveu/issues/8),
+  [7d94767](https://github.com/tylxr59/android_device_samsung_gta4xlveu/commit/7d94767949e2df3d1279868c08ef65299d85591e)).
+- Camera-video audio is recorded at the normal recording level instead of about
+  29 dB lower, and the UNPROCESSED source is routed to the microphone instead of
+  recording silence
+  ([7a781a4](https://github.com/tylxr59/android_device_samsung_gta4xlveu/commit/7a781a4c0717e4e7b05bc41a57066fed8d060bd0)).
+- Added [`tools/device-smoke`](tools/device-smoke), an automated ADB smoke suite
+  for release candidates (audio loopback, cameras, codecs, sensors, Wi-Fi, USB,
+  power and optional root kernel checks).
+- Merged the shared LineageOS Qualcomm kernel through `6513d2ab8`, correcting the
+  swapped `cgroup_leave_frozen()` arguments in the cgroup v2 freezer backport
+  ([259f885](https://github.com/tylxr59/android_kernel_samsung_gta4xlve/commit/259f885f2138f0f991663df2c969fba2c3925f60)).
 - Merged LineageOS frameworks/av lineage-24.0 into the maintained fork, keeping
   the codec capability-owner fix ([f9b4995](https://github.com/tylxr59/android_frameworks_av/commit/f9b499551862a5735ef1f068eaaf9090ebbdae90)).
 - Removed the inherited `vm.swappiness 145` boot write, which this kernel rejects
   (limit 100); the default of 60 already applied, so memory behaviour is unchanged
   ([ca4bc70](https://github.com/tylxr59/android_device_samsung_gta4xlveu/commit/ca4bc70f117e8c85dc1a3f5abb3fae587b13289f)).
-- Candidate pins track merged upstream lineage-24.0 (WebView 157, lineage-sdk and
-  LineageParts permission fixes, exfatprogs 1.4.4) in
-  [december-prep-20261125.xml](manifests/candidates/december-prep-20261125.xml).
+- Tracks merged upstream lineage-24.0: WebView 158.0.8127.92, lineage-sdk and
+  LineageParts permission fixes, exfatprogs 1.4.4, brightness reload on display
+  change, and the notification-shade system-bar fix.
 
 ## 2026-11-05 — Legacy kernel and display security follow-up
 

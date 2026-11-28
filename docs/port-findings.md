@@ -139,3 +139,54 @@ working memory settings, not a known defect. Device `ca4bc70` removes the dead
 write for the December candidate; effective tuning is unchanged. The similar
 `bg` memory-cgroup swappiness write in init.qcom.rc targets a path absent on
 this release and was left alone.
+
+## Concurrent microphone capture (issue 8)
+
+Read-only plus temporary rooted tests on release 1793916221 (2026-11-28)
+reproduced the [issue 8](https://github.com/tylxr59/lineageos-for-gta4xlveu/issues/8)
+symptom without GApps. Policy gives `primary input` `maxOpenCount`/`maxActiveCount`
+2, so a second client gets a second HAL input stream. With
+`vendor.audio.feature.concurrent_capture.enable=true`, the CAF HAL assigns the
+first stream `USECASE_AUDIO_RECORD` and moves the second onto
+`USECASE_AUDIO_RECORD_COMPRESS2` (compress device 37, MultiMedia17). On this
+tablet that stream never delivers data: `cin_read` loops on poll timeouts, so the
+client gets no audio. An idle, never-started AudioRecord held by another process
+is enough to trigger it, because the HAL claims the record usecase when the
+stream opens. The stream stays broken after the other client goes away.
+
+A temporary bind mount with `primary input` 1/1 (the AOSP default), followed by an
+audioserver restart, made clients share one `audio-record` stream. Both the
+held-recorder case and two active recordings (VOICE_RECOGNITION plus CAMCORDER)
+then received audio. The original file was restored afterwards. Device `7d94767`
+sets both `primary input` and `record_24` to 1/1. A pair spanning those two
+profiles (16-bit and 24-bit) can still reach the compress usecase. The HAL's `err_open` path also clears
+`pcm_record_uc_state` without checking which stream owns it.
+
+The Samsung DBMDX sound-trigger HAL (`sound_trigger.primary.atoll.so`, DBMD8 DSP,
+OK Google firmware supported) reports `supportsConcurrentCapture=false`. It does
+not export the `sound_trigger_hw_call_back` that the CAF audio HAL looks for, so
+the audio HAL runs without its sound-trigger extension (`st_dev NULL`). The
+framework concurrent-capture handler still pauses recognition during captures.
+Whether a GApps DSP hotword model adds a further failure is unverified.
+
+## Camcorder level and unprocessed capture
+
+The CAF HAL's input device names are aliased to Samsung's mixer paths near
+the end of `mixer_paths.xml`. A speaker-to-microphone loopback (1 kHz tone;
+`tools/device-smoke`) on 2026-11-28 measured these levels with the tablet flat:
+
+| Source | HAL device / mixer path | ACDB id | Before | After device `7a781a4` |
+| --- | --- | --- | --- | --- |
+| MIC | `handset-mic` → `voip-comm-handset-mic` (TX_DEC 104, ADC 10) | 57 | -24.5 dBFS | unchanged |
+| CAMCORDER (mono and stereo) | `camcorder-mic` | 4 | -56 dBFS (`camcorder-main-mic`, TX_DEC 92, ADC 0) | -27 dBFS (main mic, TX_DEC 104, ADC 10) |
+| VOICE_RECOGNITION | `voice-rec-mic` | 4 | -29 to -35 dBFS | unchanged |
+| VOICE_COMMUNICATION | VoIP path | 58 | -24.5 dBFS | unchanged |
+| UNPROCESSED | `unprocessed-mic` | 143 | all-zero samples; `unable to find path 'unprocessed-mic'` | signal present, about -71 dBFS |
+
+The ACDB id is not what made camcorder audio quiet: VOICE_RECOGNITION uses the
+same id 4 at a normal level. Samsung's camcorder path gains assume the stock
+HAL's processing. Samsung's ACDB has no id 143 (`CmnDevinfo ... 0x8F not found`), but
+remapping UNPROCESSED to 57 or adding mixer gain left it near -71 dBFS. Its low
+level remains unexplained and is not claimed fixed. Camera AAC profiles are
+stereo; a stereo CAMCORDER capture uses the same mono `camcorder-mic` route on
+both channels.

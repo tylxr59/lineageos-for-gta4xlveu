@@ -1,0 +1,423 @@
+#!/usr/bin/env python3
+"""Automated SM-P613 smoke checks over ADB for a release candidate.
+
+Runs on the host with the tablet connected and unlocked. Uses only the ADB shell
+user unless --root is given (which needs Rooted debugging enabled). Installs no
+APK and changes no persistent settings; temporary files under /data/local/tmp
+are removed, and the USB mode and adb root state are restored afterwards.
+The speaker plays two short 1 kHz tones. --sleep-wake turns the screen off and
+on, which locks the tablet.
+
+Checks needing hands remain manual: S Pen drawing, physical rotation, audio
+quality by ear, AirPods unless already connected, and powered-off charging.
+"""
+import argparse
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+
+ROOT = Path(__file__).resolve().parent.parent
+PROBE_SRC = ROOT / 'tools/device-probes/Smoke.java'
+DEVICE_DEX = '/data/local/tmp/los24-smoke.dex'
+DEVICE_MEDIA = '/data/local/tmp/los24-smoke-media'
+MEDIA = {  # name: ffmpeg video encoder arguments; 2 s, 1280x720, 30 fps
+    'avc.mp4': ['-c:v', 'libx264', '-profile:v', 'high'],
+    'hevc.mp4': ['-c:v', 'libx265', '-x265-params', 'log-level=error', '-tag:v', 'hvc1'],
+    'vp9.webm': ['-c:v', 'libvpx-vp9', '-b:v', '1M'],
+    'av1.mp4': ['-c:v', 'libsvtav1', '-preset', '10'],
+}
+FRAMES = 60
+SOURCES = {1: 'MIC', 5: 'CAMCORDER', 6: 'VOICE_RECOGNITION', 9: 'UNPROCESSED'}
+
+
+def summarize_kernel_log(log):
+    """Return ({'scontext→tcontext:tclass': count}, [fatal lines], sorted {(file:line, function)})."""
+    denials = {}
+    for m in re.finditer(r'avc: +denied +\{ ([^}]*)\}[^\n]*?scontext=u:r:(\w+):[^\n]*?tcontext=u:\w+:(\w+):[^\n]*?tclass=(\w+)', log):
+        key = f'{m.group(2)}→{m.group(3)}:{m.group(4)}'
+        denials[key] = denials.get(key, 0) + 1
+    fatal = re.findall(r'(?:BUG:|Oops|Kernel panic|Unable to handle kernel)[^\n]*', log)
+    sites = sorted(set(re.findall(r'WARNING: CPU: \d+ PID: \d+ at (\S+) (\S+?)\+', log)))
+    return denials, fatal, sites
+
+
+class Smoke:
+    def __init__(self, a):
+        self.a = a
+        self.adb = ['adb'] + (['-s', a.serial] if a.serial else [])
+        self.results = []
+
+    # -- plumbing -------------------------------------------------------------
+    def sh(self, cmd, timeout=60, check=False):
+        p = subprocess.run(self.adb + ['shell', cmd], capture_output=True, text=True, timeout=timeout)
+        if check and p.returncode:
+            raise RuntimeError(f'{cmd!r} failed: {p.stderr.strip() or p.stdout.strip()}')
+        return p.stdout.replace('\r', '')
+
+    def prop(self, name):
+        return self.sh(f'getprop {name}').strip()
+
+    def probe(self, *args, timeout=90):
+        out = self.sh(f'CLASSPATH={DEVICE_DEX} app_process /system/bin Smoke ' + ' '.join(map(str, args)), timeout=timeout)
+        lines = [x for x in out.splitlines() if x.startswith('{')]
+        if not lines:
+            raise RuntimeError('probe printed no result: ' + out.strip()[-300:])
+        r = json.loads(lines[-1])
+        if 'error' in r:
+            raise RuntimeError(r['error'])
+        return r
+
+    def record(self, area, check, status, detail='', data=None):
+        self.results.append({'area': area, 'check': check, 'status': status, 'detail': detail, 'data': data})
+        mark = {'PASS': '✓', 'WARN': '!', 'FAIL': '✗', 'SKIP': '-', 'MANUAL': '?'}[status]
+        print(f'  {mark} {status:<6} {area}: {check}' + (f' — {detail}' if detail else ''), flush=True)
+
+    def run(self, area, check, fn):
+        try:
+            fn()
+        except Exception as e:  # one failing check must not stop the rest
+            self.record(area, check, 'FAIL', f'{type(e).__name__}: {e}')
+
+    def wait_for_device(self, timeout=60):
+        subprocess.run(self.adb + ['wait-for-device'], timeout=timeout, check=True)
+        end = time.time() + timeout
+        while time.time() < end:
+            if self.prop('sys.boot_completed') == '1':
+                return
+            time.sleep(1)
+        raise RuntimeError('device did not return')
+
+    # -- setup ----------------------------------------------------------------
+    def build_probe(self):
+        android = Path(self.a.android)
+        jdk = android / 'prebuilts/jdk/jdk21/linux-x86/bin'
+        sdk = android / 'prebuilts/sdk/current/public/android.jar'
+        r8 = android / 'prebuilts/r8/r8.jar'
+        out = Path(self.a.work) / 'probe'
+        dex = out / 'classes.dex'
+        if dex.exists() and dex.stat().st_mtime >= PROBE_SRC.stat().st_mtime:
+            return dex
+        shutil.rmtree(out, ignore_errors=True)
+        (out / 'cls').mkdir(parents=True)
+        subprocess.run([jdk / 'javac', '--release', '8', '-Xlint:-options', '-nowarn', '-cp', sdk,
+                        '-d', out / 'cls', PROBE_SRC], check=True, capture_output=True)
+        classes = [str(x) for x in (out / 'cls').rglob('*.class')]
+        subprocess.run([jdk / 'java', '-cp', r8, 'com.android.tools.r8.D8', '--min-api', '30',
+                        '--output', out, '--lib', sdk, *classes], check=True, capture_output=True)
+        return dex
+
+    def build_media(self):
+        media = Path(self.a.work) / 'media'
+        media.mkdir(parents=True, exist_ok=True)
+        if not shutil.which('ffmpeg'):
+            return media, []
+        made = []
+        for name, args in MEDIA.items():
+            path = media / name
+            if not path.exists():
+                subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i',
+                                'testsrc2=size=1280x720:rate=30', '-t', '2', '-pix_fmt', 'yuv420p', *args, str(path)],
+                               capture_output=True)
+            if path.exists() and path.stat().st_size:
+                made.append(name)
+        return media, made
+
+    # -- checks ---------------------------------------------------------------
+    def check_identity(self):
+        stamp, tags = self.prop('ro.build.date.utc'), self.prop('ro.build.tags')
+        version = self.prop('ro.lineage.version')
+        detail = f'{version}, timestamp {stamp}, {tags}, kernel {self.sh("uname -r").strip()}'
+        ok = tags == 'release-keys' and (not self.a.expect_timestamp or stamp == self.a.expect_timestamp)
+        self.record('system', 'build identity', 'PASS' if ok else 'FAIL', detail)
+        state = {
+            'selinux': self.sh('getenforce').strip(), 'crypto': self.prop('ro.crypto.state'),
+            'crypto_type': self.prop('ro.crypto.type'), 'ce_unlocked': self.prop('sys.user.0.ce_available'),
+            'setup_complete': self.sh('settings get secure user_setup_complete').strip(),
+            'shell_uid': self.sh('id -u').strip(), 'rooted_debugging': self.prop('init.svc.adb_root') == 'running',
+        }
+        good = (state['selinux'] == 'Enforcing' and state['crypto'] == 'encrypted' and state['crypto_type'] == 'file'
+                and state['ce_unlocked'] == 'true' and state['setup_complete'] == '1')
+        self.record('system', 'encryption/unlock/SELinux/setup', 'PASS' if good else 'FAIL',
+                    ', '.join(f'{k}={v}' for k, v in state.items()), state)
+        crashes = int(self.sh('logcat -b crash -d | wc -l').strip() or 0)
+        self.record('system', 'crash buffer', 'PASS' if crashes == 0 else 'WARN', f'{crashes} lines')
+        if self.a.marker:
+            path, digest = self.a.marker.split('=', 1)
+            got = self.sh(f'sha256sum {path}').split()[:1]
+            self.record('system', 'data marker', 'PASS' if got == [digest] else 'FAIL', path)
+
+    def check_network(self):
+        status = self.sh('cmd wifi status')
+        connected = 'Wifi is connected' in status
+        validated = bool(re.search(r'WIFI.*VALIDATED|VALIDATED.*WIFI', self.sh('dumpsys connectivity | grep -E "NetworkAgentInfo|Capabilities" | head -20')))
+        ping = self.sh('ping -c 3 -W 3 1.1.1.1 | tail -2')
+        loss = re.search(r'(\d+)% packet loss', ping)
+        ok = connected and loss and int(loss.group(1)) < 100
+        self.record('network', 'Wi-Fi connected, validated and reachable', 'PASS' if ok and validated else ('WARN' if ok else 'FAIL'),
+                    f'connected={connected} validated={validated} ping loss={loss.group(1) if loss else "?"}%')
+        bt = self.sh('dumpsys bluetooth_manager | grep -m3 -E "^  state:|enabled:"')
+        on = 'ON' in bt or 'enabled: true' in bt
+        a2dp = self.sh('dumpsys audio | grep -c "BLUETOOTH_A2DP.*connected\\|DEVICE_OUT_BLUETOOTH_A2DP"').strip()
+        self.record('bluetooth', 'adapter enabled', 'PASS' if on else 'WARN', ' '.join(bt.split()))
+        self.record('bluetooth', 'AirPods/headset audio route', 'MANUAL',
+                    'connect AirPods and check route/volume/reconnect by ear' + (f' (A2DP references in audio state: {a2dp})' if a2dp != '0' else ''))
+
+    def check_audio(self):
+        vol = self.sh('cmd media_session volume --stream 3 --get 2>/dev/null | tail -1')
+        m = re.search(r'volume is (\d+)', vol)
+        if m and int(m.group(1)) == 0:
+            self.record('audio', 'speaker/microphone loopback', 'SKIP', 'media volume is 0; raise it and rerun')
+            return
+        levels = {}
+        # Camera apps record CAMCORDER in stereo (AAC camcorder profiles are 2-channel).
+        for source, channels in ((1, 1), (5, 2), (6, 1)):
+            name = f'speaker → {SOURCES[source]} {"stereo " if channels == 2 else ""}loopback'
+            def one(source=source, channels=channels, name=name):
+                r = self.probe('loopback', source, self.a.amplitude, channels)
+                snr, level = r['tone_db_over_quiet'], r['tone_level_dbfs']
+                levels[source] = level
+                status, note = ('PASS' if snr >= 20 else 'FAIL'), ''
+                if status == 'PASS' and 1 in levels and source != 1 and level < levels[1] - 12:
+                    status, note = 'WARN', f'; {levels[1] - level:.0f} dB below MIC'
+                self.record('audio', name, status,
+                            f'tone {snr:.0f} dB over quiet, {level:.1f} dBFS{note}, input device {r["input_device"]}, output {r["output_device"]}', r)
+            self.run('audio', name, one)
+
+        def concurrent():
+            holder = subprocess.Popen(self.adb + ['shell', f'CLASSPATH={DEVICE_DEX} app_process /system/bin Smoke hold 6 9'],
+                                      stdout=subprocess.PIPE, text=True)
+            try:
+                line = holder.stdout.readline()
+                if 'holding' not in line:
+                    raise RuntimeError('background recorder did not start: ' + line.strip())
+                time.sleep(1)
+                r = self.probe('loopback', 1, self.a.amplitude)
+            finally:
+                holder.wait(timeout=30)
+            ok = r['tone_db_over_quiet'] >= 20
+            self.record('audio', 'recording while another app holds the mic (issue 8)', 'PASS' if ok else 'FAIL',
+                        f'tone {r["tone_db_over_quiet"]:.0f} dB over quiet, {r["nonzero"]}/{r["samples"]} non-zero samples', r)
+        self.run('audio', 'recording while another app holds the mic (issue 8)', concurrent)
+        self.record('audio', 'speaker, Recorder and camera-video sound by ear', 'MANUAL', 'listen to playback quality and level')
+
+    def check_camera(self):
+        r = self.probe('camera', timeout=120)
+        for cam in r['cameras']:
+            name = {0: 'front', 1: 'rear'}.get(cam.get('facing'), 'external')
+            check = f'camera {cam["id"]} ({name}) streams frames'
+            if 'error' in cam:
+                self.record('camera', check, 'FAIL', cam['error'], cam)
+            elif cam['frames'] < 5:
+                self.record('camera', check, 'FAIL', f'only {cam["frames"]} frames', cam)
+            elif cam['luma_stddev'] < 2:
+                self.record('camera', check, 'WARN', f'{cam["frames"]} frames but image is uniform (lens covered or dark?)', cam)
+            else:
+                self.record('camera', check, 'PASS', f'{cam["frames"]} frames, luma {cam["luma_mean"]:.0f}±{cam["luma_stddev"]:.0f}', cam)
+
+    def check_video(self, made):
+        self.sh(f'rm -f {DEVICE_MEDIA}/screen.mp4; mkdir -p {DEVICE_MEDIA}')
+        self.sh('input keyevent KEYCODE_WAKEUP')  # screenrecord needs a lit display
+        time.sleep(1)
+        self.sh(f'screenrecord --time-limit 2 --size 1280x800 {DEVICE_MEDIA}/screen.mp4', timeout=30)
+        size = self.sh(f'stat -c %s {DEVICE_MEDIA}/screen.mp4 2>/dev/null').strip()
+        if size.isdigit() and int(size) > 0:
+            r = self.probe('decode', f'{DEVICE_MEDIA}/screen.mp4')
+            self.record('video', 'hardware encode (screenrecord) and decode back', 'PASS' if r['decoded_frames'] >= 1 and r['eos'] else 'FAIL',
+                        f'{size} bytes, {r["decoder"]} decoded {r["decoded_frames"]} frame(s)', r)
+        else:
+            self.record('video', 'hardware encode (screenrecord)', 'FAIL', 'no output file')
+        if not made:
+            self.record('video', 'decode AVC/HEVC/VP9/AV1 clips', 'SKIP', 'ffmpeg not available on host')
+        for name in made:
+            def one(name=name):
+                r = self.probe('decode', f'{DEVICE_MEDIA}/{name}')
+                ok = r['decoded_frames'] == FRAMES and r['eos']
+                self.record('video', f'decode {name}', 'PASS' if ok else 'FAIL', f'{r["decoder"]}: {r["decoded_frames"]}/{FRAMES} frames', r)
+            self.run('video', f'decode {name}', one)
+
+    def check_input_sensors(self):
+        r = self.probe('sensors')
+        acc = r['accelerometer']
+        good = acc.get('present') and acc.get('events', 0) > 10 and 7 < acc.get('magnitude', 0) < 12
+        self.record('sensors', 'accelerometer reports gravity', 'PASS' if good else 'FAIL',
+                    f'{acc.get("events")} events, |g|={acc.get("magnitude")}', acc)
+        for name in ('gyroscope', 'light'):
+            s = r[name]
+            self.record('sensors', f'{name} delivers events', 'PASS' if s.get('present') and s.get('events', 0) > 0 else 'WARN',
+                        f'{s.get("events")} events', s)
+        self.record('sensors', 'auto-rotate by physically turning the tablet', 'MANUAL')
+        names = re.findall(r'name:\s+"([^"]+)"', self.sh('getevent -pl 2>/dev/null'))
+        pen = any(re.search(r'e-pen|wacom|stylus', n, re.I) and 'hall' not in n.lower() for n in names)
+        touch = any(re.search(r'touch', n, re.I) for n in names)
+        self.record('input', 'touchscreen input device present', 'PASS' if touch else 'FAIL', ', '.join(n for n in names if 'touch' in n.lower()))
+        self.record('input', 'S Pen digitizer input device present', 'PASS' if pen else 'FAIL', ', '.join(n for n in names if re.search(r'e-pen|wacom|stylus', n, re.I)))
+        self.record('input', 'S Pen drawing/hover/button', 'MANUAL')
+
+    def check_power(self):
+        b = self.sh('dumpsys battery')
+        get = lambda k: (re.search(rf'^\s*{k}: (.*)$', b, re.M) or [None, '?'])[1].strip()
+        powered = 'true' in (get('AC powered'), get('USB powered'))
+        status, health, level, temp = get('status'), get('health'), get('level'), get('temperature')
+        charging_ok = powered and status in ('2', '5')  # charging / full
+        self.record('power', 'charging over USB', 'PASS' if charging_ok and health == '2' else 'WARN',
+                    f'powered={powered} status={status} health={health} level={level}% temp={int(temp) / 10 if temp.isdigit() else temp}°C')
+        self.record('power', 'powered-off charging', 'MANUAL')
+        if not self.a.sleep_wake:
+            self.record('power', 'sleep/wake', 'SKIP', 'pass --sleep-wake (locks the tablet)')
+            return
+        before = self.sh('cat /sys/power/suspend_stats/success 2>/dev/null').strip()
+        self.sh('input keyevent KEYCODE_SLEEP')
+        time.sleep(3)
+        asleep = 'mWakefulness=Asleep' in self.sh('dumpsys power | grep mWakefulness=')
+        time.sleep(self.a.sleep_seconds)
+        self.sh('input keyevent KEYCODE_WAKEUP')
+        time.sleep(2)
+        awake = 'mWakefulness=Awake' in self.sh('dumpsys power | grep mWakefulness=')
+        display = 'ON' in self.sh('dumpsys display | grep -m1 "mState="')
+        after = self.sh('cat /sys/power/suspend_stats/success 2>/dev/null').strip()
+        suspends = f', kernel suspends {before}→{after}' if before.isdigit() and after.isdigit() else ''
+        self.record('power', 'screen off and wake', 'PASS' if asleep and awake and display else 'FAIL',
+                    f'asleep={asleep} awake={awake} display_on={display}{suspends} (USB power may keep the kernel awake)')
+
+    def check_usb(self):
+        serial = self.sh('getprop ro.serialno').strip()
+        original = self.prop('sys.usb.config')
+
+        def interfaces():
+            for dev in Path('/sys/bus/usb/devices').iterdir():
+                try:
+                    if (dev / 'serial').read_text().strip() != serial:
+                        continue
+                except OSError:
+                    continue
+                return [(p.name, (p / 'interface').read_text().strip() if (p / 'interface').exists() else '')
+                        for p in dev.iterdir() if ':' in p.name]
+            return None
+
+        if interfaces() is None:
+            self.record('usb', 'File Transfer (MTP)', 'SKIP', 'tablet is not attached to this host by USB')
+            return
+        try:
+            self.sh('svc usb setFunctions mtp')
+            time.sleep(4)
+            self.wait_for_device(90)
+            time.sleep(2)
+            names = [n for _, n in (interfaces() or [])]
+            mtp = any('MTP' in n.upper() for n in names)
+            listing = ''
+            if mtp and shutil.which('gio'):
+                mounts = subprocess.run(['gio', 'mount', '-li'], capture_output=True, text=True, timeout=30).stdout
+                uri = next((m for m in re.findall(r'(mtp://[^\s]+)', mounts)), None)
+                if uri:
+                    subprocess.run(['gio', 'mount', uri], capture_output=True, timeout=30)
+                    ls = subprocess.run(['gio', 'list', uri], capture_output=True, text=True, timeout=30)
+                    listing = f', gio listed {len(ls.stdout.split())} storage item(s)' if ls.returncode == 0 else ', gio list failed'
+            self.record('usb', 'File Transfer (MTP) enumerates on host', 'PASS' if mtp else 'FAIL',
+                        f'interfaces: {", ".join(n for n in names if n) or "none"}{listing}')
+        finally:
+            target = '' if original in ('adb', 'none', '') else ','.join(f for f in original.split(',') if f != 'adb')
+            self.sh(f'svc usb setFunctions {target}'.strip())
+            time.sleep(4)
+            self.wait_for_device(90)
+
+    def check_root(self):
+        was_root = self.sh('id -u').strip() == '0'
+        if not was_root:
+            subprocess.run(self.adb + ['root'], capture_output=True, timeout=30)
+            time.sleep(3)
+            self.wait_for_device(60)
+        try:
+            if self.sh('id -u').strip() != '0':
+                self.record('kernel', 'root-only checks', 'SKIP', 'Rooted debugging is not enabled')
+                return
+            denials, fatal, sites = summarize_kernel_log(self.sh('dmesg', timeout=60))
+            top = sorted(denials.items(), key=lambda x: -x[1])
+            self.record('kernel', 'SELinux denials since boot (dmesg; enforcing, so denied, not allowed)',
+                        'PASS' if not top else 'WARN', f'{sum(denials.values())} total; top: ' + ', '.join(f'{k}×{v}' for k, v in top[:4]),
+                        dict(top))
+            self.record('kernel', 'no kernel BUG/Oops since boot', 'FAIL' if fatal else 'PASS', '; '.join(fatal[:3]))
+            self.record('kernel', 'kernel WARNING sites since boot (dmesg starts ~5 s after boot)', 'WARN' if sites else 'PASS',
+                        ', '.join(f'{fn} ({loc})' for loc, fn in sites), [list(x) for x in sites])
+            bpf = self.sh('ls /sys/fs/bpf')
+            need = ['dmabuf', 'kernelwakelockduration', 'memevents', 'netd_shared', 'tethering']
+            missing = [x for x in need if x not in bpf.split()]
+            self.record('kernel', 'BPF programs pinned', 'PASS' if not missing else 'FAIL', 'missing: ' + ', '.join(missing) if missing else ', '.join(need))
+            dump = self.sh('dmabuf_dump 2>&1 | tail -3')
+            total = re.search(r'dmabuf total: (\d+) kB', dump)
+            self.record('kernel', 'DMA-BUF per-process accounting (iterator)', 'PASS' if total and int(total.group(1)) > 0 else 'FAIL',
+                        f'{total.group(1)} kB' if total else dump.strip()[-120:])
+            g = '/sys/fs/cgroup/los24-smoke-freezer'
+            out = self.sh(
+                f'mkdir {g}; sleep 30 & p=$!; echo $p > {g}/cgroup.procs; echo 1 > {g}/cgroup.freeze; sleep 1; '
+                f'f1=$(grep frozen {g}/cgroup.events); kill -STOP $p; kill -CONT $p; sleep 0.5; f2=$(grep frozen {g}/cgroup.events); '
+                f'echo 0 > {g}/cgroup.freeze; sleep 0.5; f3=$(grep frozen {g}/cgroup.events); echo 1 > {g}/cgroup.freeze; sleep 0.5; '
+                f'kill -9 $p; sleep 1; echo 0 > {g}/cgroup.freeze; sleep 0.5; [ -d /proc/$p ] && a=alive || a=gone; '
+                f'rmdir {g}; echo "$f1|$f2|$f3|$a"', timeout=30).strip()
+            ok = out == 'frozen 1|frozen 1|frozen 0|gone'
+            self.record('kernel', 'cgroup v2 freezer freeze/signal/thaw/kill', 'PASS' if ok else 'FAIL', out)
+        finally:
+            if not was_root:
+                subprocess.run(self.adb + ['unroot'], capture_output=True, timeout=30)
+                time.sleep(3)
+                self.wait_for_device(60)
+
+    # -- driver ---------------------------------------------------------------
+    def main(self):
+        state = subprocess.run(self.adb + ['get-state'], capture_output=True, text=True).stdout.strip()
+        if state != 'device':
+            sys.exit(f'No ADB device in Android (state: {state or "none"})')
+        if self.prop('sys.user.0.ce_available') != 'true':
+            sys.exit('Unlock the tablet first (credential-encrypted storage is locked)')
+        print('Preparing probes...', flush=True)
+        dex = self.build_probe()
+        media, made = self.build_media()
+        subprocess.run(self.adb + ['push', str(dex), DEVICE_DEX], check=True, capture_output=True)
+        self.sh(f'mkdir -p {DEVICE_MEDIA}')
+        for name in made:
+            subprocess.run(self.adb + ['push', str(media / name), f'{DEVICE_MEDIA}/{name}'], check=True, capture_output=True)
+        try:
+            print('System:', flush=True); self.run('system', 'identity/state', self.check_identity)
+            print('Network:', flush=True); self.run('network', 'Wi-Fi/Bluetooth', self.check_network)
+            print('Audio:', flush=True); self.run('audio', 'audio', self.check_audio)
+            print('Camera:', flush=True); self.run('camera', 'cameras', self.check_camera)
+            print('Video:', flush=True); self.run('video', 'codecs', lambda: self.check_video(made))
+            print('Sensors and input:', flush=True); self.run('sensors', 'sensors/input', self.check_input_sensors)
+            print('Power:', flush=True); self.run('power', 'power', self.check_power)
+            if not self.a.skip_usb:
+                print('USB:', flush=True); self.run('usb', 'MTP', self.check_usb)
+            if self.a.root:
+                print('Kernel (root):', flush=True); self.run('kernel', 'root checks', self.check_root)
+        finally:
+            self.sh(f'rm -rf {DEVICE_DEX} {DEVICE_MEDIA}')
+        counts = {s: sum(r['status'] == s for r in self.results) for s in ('PASS', 'WARN', 'FAIL', 'SKIP', 'MANUAL')}
+        print('\n' + ', '.join(f'{v} {k.lower()}' for k, v in counts.items()))
+        if self.a.output:
+            Path(self.a.output).write_text(json.dumps({'results': self.results, 'counts': counts}, indent=2) + '\n')
+        return 1 if counts['FAIL'] else 0
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument('--serial', help='ADB serial if several devices are attached')
+    p.add_argument('--android', default=os.environ.get('LOS24_ANDROID', str(ROOT / 'android')),
+                   help='Android checkout with prebuilts (JDK, r8, SDK) used to build the probe')
+    p.add_argument('--work', default=str(ROOT / 'artifacts/device-probes'), help='host cache for the probe and test media')
+    p.add_argument('--expect-timestamp', help='fail unless ro.build.date.utc matches')
+    p.add_argument('--marker', help='PATH=SHA256 of a data file that must survive the update')
+    p.add_argument('--amplitude', type=float, default=0.25, help='loopback tone amplitude (0-1)')
+    p.add_argument('--root', action='store_true', help='also run root-only kernel checks (needs Rooted debugging)')
+    p.add_argument('--sleep-wake', action='store_true', help='turn the screen off and back on (locks the tablet)')
+    p.add_argument('--sleep-seconds', type=int, default=15)
+    p.add_argument('--skip-usb', action='store_true', help='do not switch USB to File Transfer')
+    p.add_argument('--output', help='write the JSON report here')
+    sys.exit(Smoke(p.parse_args()).main())
+
+
+if __name__ == '__main__':
+    main()

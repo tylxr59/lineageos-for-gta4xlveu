@@ -1,9 +1,24 @@
 # Agent instructions
 
-## December preparation (2026-11-25)
+## Late-November maintenance release 1795884558 (2026-11-28)
 
-Owner chose to integrate merged upstream now and build/release after the December
-ASB series lands. Read docs/december-2026-prep.md. Replacement-host workspace now
+Owner asked to ship now rather than wait for the December ASB. Build 1795884558
+(tag lineage-24.0-20261128-gta4xlveu-1795884558) adds device `7a781a4` (issue 8
+concurrent-capture policy fix `7d94767`, camcorder gain and unprocessed-mic
+route), kernel `259f885f2` (Lineage base through `6513d2ab8`, which fixes the
+swapped freezer `cgroup_leave_frozen` arguments), and frameworks/av `f9b4995`
+on top of the Nov 25 upstream merge. Pins: manifests/candidates/release-20261128*.xml.
+Use `tools/device-smoke` (docs/testing.md) for repeatable device checks; its
+29-pass run plus owner S Pen/rotation and a recovery round trip passed. Not
+hand-checked: audio by ear, AirPods, powered-off charging. UNPROCESSED capture is
+routed but quiet (~-71 dBFS), and a memcg `mem_cgroup_update_lru_size` WARN_ONCE
+fires each boot; both remain open. Private evidence: artifacts/release-20261128/.
+For December, re-sync with these fork pins; do not run `tools/sync-source upstream`.
+
+## December preparation (2026-11-25, superseded by 1795884558)
+
+Owner first chose to integrate merged upstream now and build/release after the
+December ASB series lands. Read docs/december-2026-prep.md. Replacement-host workspace now
 follows upstream lineage-24.0 with local manifest
 manifests/candidates/december-prep-forks-20261125.xml: frameworks/av changes
 to f9b4995 on maintenance/los24-december-20261125, and device to ca4bc70

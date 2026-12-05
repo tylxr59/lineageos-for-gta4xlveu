@@ -78,8 +78,30 @@ charger then reporting 0%. Source review of release1793916221 (kernel
   voltage-empty alarm (`sw_v_empty_voltage`, recovery 3.48V), the driver
   decrements SOC by 1% per update until 0. Below 10°C it switches to HW
   voltage-empty mode at ≤5% raw.
-- A heavy load near empty therefore produces a quick 3→0 walk and a normal
-  Android shutdown. Aged or cold cells sag sooner.
+- A heavy load near empty can therefore produce a quick 3→0 walk and a normal
+  Android shutdown. Aged or cold cells sag sooner. The reporter's data below
+  shows their cuts were not this path.
+
+Reporter follow-up (2026-12-05, ~3-year-old tablet): screen went black
+instantly during video, and again while chatting at ~7%. Their history had two
+`shutdown,userrequested` entries and a newest bare `reboot`, with no
+`shutdown,battery`. Bootstat yields bare `reboot` when no shutdown reason was
+saved and pstore offers no hint, so these were sudden power losses, not Android
+shutdowns. That newest entry's early-boot timestamp read 2026-11-27 rather than
+the event date; the owner's tablet records correct early-boot times, so this
+suggests a full power loss but is unproven. Leading hypothesis (not confirmed):
+an aged cell sags below the PMIC cut-off while the gauge still reports a few
+percent, before the 30s SW voltage-empty countdown can reach 0. No ROM change
+is planned unless evidence points elsewhere.
+
+Diagnostics available to normal ADB (checked on the owner's tablet, read-only):
+`dmesg` and battery sysfs are denied (`CONFIG_SECURITY_DMESG_RESTRICT=y`,
+`sysfs_battery`), but `logcat -b kernel` works. It carries the periodic
+`sm5714_update_all_value` line (v, v_avg, i, ocv, temperatures, cycle, raw soc)
+and, shortly after boot, `qpnp-power-on` `Power-on reason`/`Power-off reason`
+(UVLO vs PS_HOLD). Booting via offline charging first may replace the original
+power-off reason. The reporter was asked for a 15s, `sync`ed drain log in
+`/data/local/tmp` and the post-boot PON lines; neither collection has run yet.
 
 `persist.sys.boot.reason.history` is readable by normal ADB (UID2000) and
 distinguishes `shutdown,battery` from a sudden power loss. Do not lower the

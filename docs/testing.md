@@ -33,6 +33,10 @@ their clean checkouts needed `repo sync --force-sync` once.
 - Cleanup: marker removed; stay-awake restored to off; normal UID 2000. Rooted
   debugging was found enabled before testing; only the Settings toggle can turn
   it off. October audio-investigation XMLs in `/data/local/tmp` predate this session.
+- Published as [release 1796845291](https://github.com/tylxr59/lineageos-for-gta4xlveu/releases/tag/lineage-24.0-20261209-gta4xlveu-1796845291).
+  All 12 asset sizes and GitHub SHA256 digests, a fresh ROM download and
+  checksums, and the canonical 14-entry HTTPS feed on the host and tablet match.
+  No older-to-newer public Updater install is claimed; the tablet already ran this build.
 
 ## Late-November maintenance1795884558 — 2026-11-28
 

@@ -27,9 +27,9 @@ their clean checkouts needed `repo sync --force-sync` once.
   healthd-ext's new SoC-name read; the denied read returns empty and atoll takes
   the previous path (battery/charging check passes). Other new entries are shell
   inspection by the test session.
-- **Not hand-checked for this build:** S Pen drawing, physical rotation, audio
-  by ear, AirPods and powered-off charging. Input stack, kernel and device tree
-  are unchanged from 1795884558, where S Pen and rotation passed by hand.
+- Owner: after the recovery round trip, reported the requested hands-on checks
+  (S Pen, rotation, speaker audio by ear, AirPods if at hand) all good.
+  Powered-off charging was not checked.
 - Cleanup: marker removed; stay-awake restored to off; normal UID 2000. Rooted
   debugging was found enabled before testing; only the Settings toggle can turn
   it off. October audio-investigation XMLs in `/data/local/tmp` predate this session.

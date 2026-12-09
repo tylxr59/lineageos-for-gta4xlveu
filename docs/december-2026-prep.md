@@ -1,5 +1,21 @@
 # December 2026 update preparation
 
+**Update 2026-12-09:** shipped as build 1796845291 (patch 2026-12-01). See
+[testing](testing.md) and CHANGES.md.
+
+Upstream checks before the build (Dec 4–9):
+
+| Source | State | Outcome |
+| --- | --- | --- |
+| LineageOS/android `lineage-24.0` | `a2588e7` (Dec 7): "Forks for 2026-12 ASB" `2e157d0`, Fork ImsStack/zygote | Synced; AOSP tag still `android-17.0.0_r1` |
+| vendor/lineage | `a0465dc` (Dec 7): security string 2026-12-01 | Included |
+| December bulletin | Published Dec 7 at `/bulletin/2026/2026-12-01` | 18 framework/system CVEs: 15 by Dec merges, 3 (A-503541238, A-522373202, A-514746269) already in 1795884558 pins. 2026-12-05: Mali, PowerVR, one Qualcomm closed-source only |
+| Shared kernel `lineage-20` | `7fca05ff4` (Dec 5), 158 commits over integrated `6513d2ab8` | Not integrated: kbuild/Kconfig 4.18-era backport plus `INIT_STACK_ALL_ZERO` cleanups (already enabled). Conflicts in `init/Kconfig` because upstream removes `option env=`, which our VINTF/FORTIFY toolchain probes use; upstream now supplies `CC_IS_CLANG`/`LD_IS_LLD`/`AS_IS_LLVM` natively. Separate candidate required |
+| Sevenrock device | `f1f3e517a` (rewritten Dec 2; Dolby Codec2 commits added then removed) | Cellular/IMS only; not applicable |
+| Sevenrock kernel/vendor, gta4xlve-dev | unchanged / cellular radio HAL only | — |
+| Samsung SM-P613 XAR/BTU | P613XXS8CYE1, vendor 2025-05-01 | Unchanged |
+| AOSP | `android-17.0.0_r2` = 17 QPR2 (`cp4a`, API 37.2, Dec 1) | Lineage `lineage-24.2` bring-up started Dec 6; a port, crosses the API 37.1 Connectivity 5.15 kernel gate |
+
 **Update 2026-11-28:** the owner chose to ship this merged state early. Build
 1795884558 includes it, plus later upstream (WebView 158, frameworks/base,
 LineageParts) and the shared kernel through `6513d2ab8`. See [testing](testing.md).

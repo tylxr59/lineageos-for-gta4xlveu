@@ -4,10 +4,11 @@
 
 Maintains an unofficial LineageOS 24.0 / Android 17 build, manifests, and signed OTA channel for **Samsung Galaxy Tab S6 Lite 2022 Wi-Fi (`SM-P613` / `gta4xlveu`)**. Read [docs/maintenance.md](docs/maintenance.md), [docs/building.md](docs/building.md), [docs/port-findings.md](docs/port-findings.md), [docs/testing.md](docs/testing.md), and [docs/ota.md](docs/ota.md) before making changes.
 
-- **Current published release:** `1795884558` (`lineage-24.0-20261128-gta4xlveu-1795884558`, platform patch `2026-11-01`).
-- **Pinned forks (`manifests/resolved.xml` & `manifests/gta4xlveu.xml`):** device `7a781a4`, kernel `259f885f2`, vendor `ec725c3`, Pixel `d4f83b6`, frameworks/av `f9b4995`, system/bpf `c2621ec`, CAF display `64fd995`.
-- **Open items from `1795884558`:** `UNPROCESSED` mic capture is routed but quiet (~-71 dBFS); a `mem_cgroup_update_lru_size` `WARN_ONCE` fires each boot.
-- **Next sync warning:** Re-sync from the `1795884558` fork pins; do not blindly run `tools/sync-source upstream` over active prep branches.
+- **Current published release:** `1796845291` (`lineage-24.0-20261209-gta4xlveu-1796845291`, platform patch `2026-12-01`; no `2026-12-05` claim). Owner authorized build, install and publication.
+- **Pinned forks (`manifests/resolved.xml` & `manifests/gta4xlveu.xml`):** device `7a781a4`, kernel `259f885f2`, vendor `ec725c3`, Pixel `d4f83b6`, frameworks/av `e0ccec6` (branch `maintenance/los24-20261209`), system/bpf `c2621ec`, CAF display `64fd995`.
+- **Open items:** `UNPROCESSED` mic capture is routed but quiet (~-71 dBFS); a `mem_cgroup_update_lru_size` `WARN_ONCE` fires each boot. S Pen/rotation/audio by ear were not hand-checked on `1796845291` (input stack, kernel and device tree unchanged from `1795884558`).
+- **Pending upstream work:** the shared kernel `lineage-20` kbuild/Kconfig backport (158 commits through `7fca05ff4`, Dec 5) is not integrated; it removes `option env=`, which our VINTF/FORTIFY toolchain probes in `init/Kconfig` use (see [docs/december-2026-prep.md](docs/december-2026-prep.md)). LineageOS `lineage-24.2` (Android 17 QPR2, API 37.2) bring-up has begun; treat it as a port.
+- **Next sync warning:** Re-sync from the `1796845291` fork pins; do not blindly run `tools/sync-source upstream` over active prep branches. Projects that LineageOS newly forks from AOSP need a one-time `repo sync --force-sync <path>` after checking they are clean.
 
 ## Commands
 

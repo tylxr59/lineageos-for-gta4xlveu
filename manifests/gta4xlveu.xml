@@ -7,7 +7,7 @@
   <remove-project name="LineageOS/android_hardware_google_pixel" />
   <project name="tylxr59/android_hardware_google_pixel" path="hardware/google/pixel" remote="los24-forks" revision="d4f83b63e6f03bfeb7e903c11f689fca9d65788b" upstream="fix/los24-thermal-empty-queries" />
   <remove-project name="LineageOS/android_frameworks_av" />
-  <project name="tylxr59/android_frameworks_av" path="frameworks/av" remote="los24-forks" revision="f9b499551862a5735ef1f068eaaf9090ebbdae90" upstream="maintenance/los24-december-20261125" />
+  <project name="tylxr59/android_frameworks_av" path="frameworks/av" remote="los24-forks" revision="e0ccec6dcc08cec7c7578bd2ded6d367001ad7f0" upstream="maintenance/los24-20261209" />
   <remove-project name="LineageOS/android_system_bpf" />
   <project name="tylxr59/android_system_bpf" path="system/bpf" remote="los24-forks" revision="c2621ec2befeb71e96072250f6758e3b4462f9b8" upstream="fix/los24-fuse-capability" />
   <remove-project name="LineageOS/android_hardware_qcom_display" path="hardware/qcom-caf/sm8150/display" />

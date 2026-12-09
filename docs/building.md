@@ -9,7 +9,7 @@
 | Kernel | [kernel fork](https://github.com/tylxr59/android_kernel_samsung_gta4xlve) | maintenance/los24-20261128 |
 | Vendor | [vendor fork](https://github.com/tylxr59/android_vendor_samsung_gta4xlveu) | fix/los24-assisted-gps |
 | Pixel thermal HAL | [Pixel fork](https://github.com/tylxr59/android_hardware_google_pixel) | fix/los24-thermal-empty-queries |
-| Media framework | [frameworks/av fork](https://github.com/tylxr59/android_frameworks_av) | maintenance/los24-december-20261125 |
+| Media framework | [frameworks/av fork](https://github.com/tylxr59/android_frameworks_av) | maintenance/los24-20261209 |
 | BPF loader | [system/bpf fork](https://github.com/tylxr59/android_system_bpf) | fix/los24-fuse-capability |
 | Qualcomm display HAL | [display fork](https://github.com/tylxr59/android_hardware_qcom_display) | security/los24-november5-20261105; selected CAF sm8150 path |
 

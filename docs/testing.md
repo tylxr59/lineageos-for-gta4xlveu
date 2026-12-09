@@ -1,5 +1,39 @@
 # Test status
 
+## December security update1796845291 — 2026-12-09
+
+Exact sources: [release-20261209.xml](../manifests/candidates/release-20261209.xml)
+(1,244 projects; 86 differ from 1795884558). frameworks/av `e0ccec6` (December
+fixes merged over `f9b4995`); device, kernel, vendor, Pixel HAL, system/bpf and
+display unchanged. LineageOS manifest `a2588e7`, vendor/lineage `a0465dc`
+(patch level 2026-12-01). Six AOSP projects became LineageOS forks this month
+(Media, CrashRecovery, CellBroadcastService, system/apex, ImsStack, system/zygote);
+their clean checkouts needed `repo sync --force-sync` once.
+
+- Host: build with strict VINTF (`check-vintf-all`), BTF verifier pass (171,874
+  types, identical metrics), frameworks/av ASan/UBSan codec-ownership regression,
+  121 APKs/37 APEX/26 nested APK signatures and whole-OTA signature on the
+  existing 47-key identity (certificate `4d4cac9b…`, AVB key unchanged). Kernel
+  and signed DTBO are byte-identical to 1795884558; vendor VINTF manifest unchanged.
+- Device: signed no-wipe sideload over 1795884558 (Android boot ~52 s). Owned
+  data marker checksum and setup flags persisted through the install and a
+  recovery round trip; FBE unlocked, enforcing SELinux, empty crash buffer.
+  Recovery reported build 1796845291; live boot, DTBO and recovery partitions
+  match the release images; original vbmeta unchanged.
+- [`tools/device-smoke`](../tools/device-smoke) `--root --sleep-wake`: 29 pass,
+  3 warn, 0 fail, 5 manual. Warnings match 1795884558: rear camera face-down,
+  inherited denials and the same three kernel WARNING sites. The only new
+  product denial is `hal_health_default → vendor_soc_name_prop` from Qualcomm
+  healthd-ext's new SoC-name read; the denied read returns empty and atoll takes
+  the previous path (battery/charging check passes). Other new entries are shell
+  inspection by the test session.
+- **Not hand-checked for this build:** S Pen drawing, physical rotation, audio
+  by ear, AirPods and powered-off charging. Input stack, kernel and device tree
+  are unchanged from 1795884558, where S Pen and rotation passed by hand.
+- Cleanup: marker removed; stay-awake restored to off; normal UID 2000. Rooted
+  debugging was found enabled before testing; only the Settings toggle can turn
+  it off. October audio-investigation XMLs in `/data/local/tmp` predate this session.
+
 ## Late-November maintenance1795884558 — 2026-11-28
 
 Exact sources: [release-20261128.xml](../manifests/candidates/release-20261128.xml)

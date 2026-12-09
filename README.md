@@ -24,7 +24,7 @@ Encrypted data and SELinux enforcing (checked on every release), Wi-Fi, front/re
 
 ## Latest download
 
-**[Late-November maintenance update (`1795884558`)](https://github.com/tylxr59/lineageos-for-gta4xlveu/releases/tag/lineage-24.0-20261128-gta4xlveu-1795884558)** (LineageOS 24.0 / Android 17, platform security patch **2026-11-01**, closed-source vendor firmware at 2025-05-01). Fixes microphone mute during concurrent capture ([#8](https://github.com/tylxr59/lineageos-for-gta4xlveu/issues/8)), restores camera-video audio levels, and merges upstream LineageOS (WebView 158) and kernel updates. Every release includes the ROM, matching recovery/vbmeta package, `SHA256SUMS`, and its exact source manifest.
+**[December security update (`1796845291`)](https://github.com/tylxr59/lineageos-for-gta4xlveu/releases/tag/lineage-24.0-20261209-gta4xlveu-1796845291)** (LineageOS 24.0 / Android 17, platform security patch **2026-12-01**, closed-source vendor firmware at 2025-05-01). Adds the December 2026 Android security fixes and merged upstream LineageOS changes. Every release includes the ROM, matching recovery/vbmeta package, `SHA256SUMS`, and its exact source manifest.
 
 ## Installing and updating
 

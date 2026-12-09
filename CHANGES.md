@@ -1,6 +1,6 @@
 # Changes
 
-Late-November maintenance [1795884558](https://github.com/tylxr59/lineageos-for-gta4xlveu/releases/tag/lineage-24.0-20261128-gta4xlveu-1795884558) is published after signed local validation. Platform security patch 2026-11-01.
+December security update [1796845291](https://github.com/tylxr59/lineageos-for-gta4xlveu/releases/tag/lineage-24.0-20261209-gta4xlveu-1796845291) is published after signed local validation. Platform security patch 2026-12-01.
 
 Changes maintained by this project, with links to their implementation commits.
 Device, kernel, vendor and shared Pixel HAL links point to separate source
@@ -15,6 +15,29 @@ certification. Published releases are immutable; fixes appear in new builds.
 ## Unreleased
 
 Nothing yet.
+
+## 2026-12-09 — December security update
+
+[Release 1796845291](https://github.com/tylxr59/lineageos-for-gta4xlveu/releases/tag/lineage-24.0-20261209-gta4xlveu-1796845291)
+publishes the exact tested signed bundle (ROM SHA256
+`5ca3134620644bbd3074ce074f624f0cd37c96105f932d165aaae55026e895bb`).
+Pins: [release-20261209-forks.xml](manifests/candidates/release-20261209-forks.xml).
+Validation is recorded in [testing](docs/testing.md#december-security-update1796845291--2026-12-09).
+
+- Platform security patch level 2026-12-01. All 18 framework/system entries of
+  the [December 2026 bulletin](https://source.android.com/docs/security/bulletin/2026/2026-12-01)
+  are covered: 15 by LineageOS's December merges (frameworks/base, native, av,
+  Nfc, Wi-Fi, MediaProvider, Telephony, gsid, apex, CellBroadcastService,
+  CrashRecovery, Media) and 3 by earlier fixes already in the previous release.
+  The 2026-12-05 half has no kernel or Qualcomm open-source entries; its Mali and
+  PowerVR entries do not apply, and its Qualcomm closed-source entry needs
+  firmware (vendor remains 2025-05-01), so no 2026-12-05 level is claimed.
+- Merged the two December frameworks/av fixes into the maintained fork, keeping
+  the codec capability-owner fix ([e0ccec6](https://github.com/tylxr59/android_frameworks_av/commit/e0ccec6dcc08cec7c7578bd2ded6d367001ad7f0)).
+- Tracks merged upstream lineage-24.0: vold SD/USB fsck improvements, Bluetooth
+  AAC bitrate cap, Launcher3 and keyguard fixes, legacy-platform compressed-audio
+  reads, and Qualcomm WLAN HAL updates. Kernel and DTBO are byte-identical to
+  1795884558; device, vendor, Pixel HAL, BPF loader and display forks unchanged.
 
 ## 2026-11-28 — Late-November maintenance
 

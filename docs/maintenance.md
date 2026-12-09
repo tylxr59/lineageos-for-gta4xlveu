@@ -35,7 +35,7 @@ default branch is not automatically the released baseline.
 | Our maintained destination forks | [Device](https://github.com/tylxr59/android_device_samsung_gta4xlveu), [kernel](https://github.com/tylxr59/android_kernel_samsung_gta4xlve), [vendor](https://github.com/tylxr59/android_vendor_samsung_gta4xlveu), [Pixel thermal HAL](https://github.com/tylxr59/android_hardware_google_pixel) | Device `maintenance/los24-20261128`, kernel `maintenance/los24-20261128`, vendor `fix/los24-assisted-gps`, Pixel `fix/los24-thermal-empty-queries`; exact release SHAs come from manifests, not moving branch tips. |
 
 The release source set also includes [frameworks/av](https://github.com/tylxr59/android_frameworks_av/tree/fix/los24-codec-lifetime)
-(`maintenance/los24-december-20261125`) and [system/bpf](https://github.com/tylxr59/android_system_bpf/tree/fix/los24-fuse-capability)
+(`maintenance/los24-20261209`) and [system/bpf](https://github.com/tylxr59/android_system_bpf/tree/fix/los24-fuse-capability)
 (`fix/los24-fuse-capability`). Compare both with their manifest-selected
 LineageOS `lineage-24.0` projects before future platform updates. Preserve the
 codec ownership and FUSE capability fixes unless upstream contains equivalent

@@ -24,13 +24,20 @@ default branch is not automatically the released baseline.
 
 ### Exact upstream map
 
+**Pace:** stay as current as possible. LineageOS (platform manifest and the
+shared Qualcomm kernel) is the primary update input. Sevenrock and gta4xlve-dev
+(danielml3) are references: review them for device-specific fixes and port what
+applies, but do not wait for them or hold a release back because they lag behind
+upstream or stay on an older LineageOS branch.
+
+
 | Layer | Where to check | Branch / interpretation |
 | --- | --- | --- |
 | LineageOS platform manifest | [LineageOS/android](https://github.com/LineageOS/android/tree/lineage-24.0) | `lineage-24.0` for routine LOS24 updates. Review changes to all manifest-selected projects, including projects whose own commits changed without a manifest-file change. |
 | Shared Qualcomm kernel base | [LineageOS/android_kernel_qcom_sm8150](https://github.com/LineageOS/android_kernel_qcom_sm8150/tree/lineage-20) | **`lineage-20`** is the historical kernel branch we inherit. Do not guess `lineage-24.0` from the Android version. |
-| Device integration | [sevenrock/android_device_samsung_gta4xlveu](https://github.com/sevenrock/android_device_samsung_gta4xlveu/tree/lineage-24.0) and [gta4xlve-dev/android_device_samsung_gta4xlveu](https://github.com/gta4xlve-dev/android_device_samsung_gta4xlveu/tree/lineage-23.2) | Sevenrock `lineage-24.0`; original maintainer `lineage-23.2`. Review both against our device pin. |
-| Samsung kernel integration | [sevenrock/android_kernel_samsung_gta4xlve](https://github.com/sevenrock/android_kernel_samsung_gta4xlve/tree/lineage-24.0) and [gta4xlve-dev/android_kernel_samsung_gta4xlve](https://github.com/gta4xlve-dev/android_kernel_samsung_gta4xlve/tree/lineage-23.2) | Sevenrock `lineage-24.0`; original maintainer `lineage-23.2`. Check these **in addition to** the shared Lineage kernel base. |
-| Proprietary vendor files | [sevenrock/android_vendor_samsung_gta4xlveu](https://github.com/sevenrock/android_vendor_samsung_gta4xlveu/tree/lineage-24.0) and [gta4xlve-dev/android_vendor_samsung_gta4xlveu](https://github.com/gta4xlve-dev/android_vendor_samsung_gta4xlveu/tree/lineage-23.2) | Sevenrock `lineage-24.0`; original maintainer `lineage-23.2`. A new commit must be reviewed for blob provenance and device compatibility. |
+| Device integration (reference) | [sevenrock/android_device_samsung_gta4xlveu](https://github.com/sevenrock/android_device_samsung_gta4xlveu/tree/lineage-24.0) and [gta4xlve-dev/android_device_samsung_gta4xlveu](https://github.com/gta4xlve-dev/android_device_samsung_gta4xlveu/tree/lineage-24.0) | Both `lineage-24.0` (gta4xlve-dev's default since Oct 2026; its `lineage-23.2` is history). Sevenrock rewrites history: compare by patch content. Many commits are cellular (SM-P619) only. |
+| Samsung kernel integration (reference) | [sevenrock/android_kernel_samsung_gta4xlve](https://github.com/sevenrock/android_kernel_samsung_gta4xlve/tree/lineage-24.0) and [gta4xlve-dev/android_kernel_samsung_gta4xlve](https://github.com/gta4xlve-dev/android_kernel_samsung_gta4xlve/tree/lineage-24.0) | Both `lineage-24.0`. The shared Lineage kernel base above is the primary input; merge it even when these have not. |
+| Proprietary vendor files (reference) | [sevenrock/android_vendor_samsung_gta4xlveu](https://github.com/sevenrock/android_vendor_samsung_gta4xlveu/tree/lineage-24.0) and [gta4xlve-dev/android_vendor_samsung_gta4xlveu](https://github.com/gta4xlve-dev/android_vendor_samsung_gta4xlveu/tree/lineage-23.2) | Sevenrock `lineage-24.0`; gta4xlve-dev `lineage-23.2` (still its vendor default). A new commit must be reviewed for blob provenance and device compatibility. |
 | Samsung firmware provenance | Official SM-P613 [XAR history](https://doc.samsungmobile.com/SM-P613/XAR/doc.html) and [BTU history](https://doc.samsungmobile.com/SM-P613/BTU/doc.html) | Follow the English history/iframe (`dflt_page`) if the wrapper is empty. Record region, firmware build and vendor security date. Do not substitute another model's blobs or flash firmware as an ordinary source update. |
 | Our maintained destination forks | [Device](https://github.com/tylxr59/android_device_samsung_gta4xlveu), [kernel](https://github.com/tylxr59/android_kernel_samsung_gta4xlve), [vendor](https://github.com/tylxr59/android_vendor_samsung_gta4xlveu), [Pixel thermal HAL](https://github.com/tylxr59/android_hardware_google_pixel) | Device `maintenance/los24-20261128`, kernel `maintenance/los24-20261128`, vendor `fix/los24-assisted-gps`, Pixel `fix/los24-thermal-empty-queries`; exact release SHAs come from manifests, not moving branch tips. |
 

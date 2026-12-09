@@ -14,7 +14,16 @@ certification. Published releases are immutable; fixes appear in new builds.
 
 ## Unreleased
 
-Nothing yet.
+January release candidate 1796851512 (installed on the test tablet, not published).
+Pins: [rc-202601-forks.xml](manifests/candidates/rc-202601-forks.xml); only the kernel differs from 1796845291.
+
+- Merged the shared LineageOS Qualcomm kernel through `61ab82ce4` (162 commits): the
+  Linux 4.18-era Kconfig/kbuild backport (Kconfig macro language, generated
+  lexer/parser, native compiler/linker/assembler probes), Clang stack zero-init
+  flag cleanups and MSM DisplayPort DSC fixes. Our `option env=` toolchain shim is
+  replaced by upstream's native probes and the Clang FORTIFY check became a
+  `$(shell,...)` probe; the resulting configuration is functionally identical
+  ([dde8ec3](https://github.com/tylxr59/android_kernel_samsung_gta4xlve/commit/dde8ec325634f4917871c97876e0d54e67108229)).
 
 ## 2026-12-09 — December security update
 

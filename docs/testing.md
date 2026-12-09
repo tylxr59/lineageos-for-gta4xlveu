@@ -1,5 +1,29 @@
 # Test status
 
+## January release candidate1796851512 — 2026-12-09 (not published)
+
+Exact sources: [rc-202601.xml](../manifests/candidates/rc-202601.xml). Same as
+1796845291 except kernel `dde8ec3` (LineageOS `lineage-20` through `61ab82ce4`:
+Kconfig macro/kbuild backport, stack zero-init cleanups, MSM DP DSC fixes).
+
+- Host: `m kernelconfig` output compared with the 1796845291 `.config`: no
+  symbol changed value; 101 invisible `is not set` lines are no longer written and
+  `CLANG_VERSION`/`AS_VERSION`/`GCC_VERSION`/`CC_HAS_AUTO_VAR_INIT_*` are new
+  informational entries. `CC_IS_CLANG`, `AS_IS_LLVM`, `LD_IS_LLD`,
+  `CC_HAS_CLANG_FORTIFY`, FORTIFY, enforcing CFI, LTO, SCS, stack zeroing, BTF,
+  REFCOUNT_FULL and module signing unchanged. Full build with strict VINTF passed.
+  BTF verifier pass (171,872 types; `seq_file` 215; iterator/helper IDs match).
+  672 `bl fortify_panic` sites in vmlinux, equal to the hardening baseline.
+  Component and whole-OTA signatures on the existing 47-key identity; DTBO
+  unchanged.
+- Device: signed no-wipe sideload over 1796845291; marker and setup persisted
+  through the install and a recovery round trip; live boot/DTBO/recovery match the
+  RC images; original vbmeta unchanged. `device-smoke --root --sleep-wake`: 29 pass,
+  3 warn, 0 fail. Warnings and denial types identical to 1796845291; BPF pins,
+  DMA-BUF iterator accounting and cgroup v2 freezer pass on the new kernel.
+- Not done: hand checks, endurance. Recovery transitions need the owner at the
+  tablet. Marker removed; stay-awake off; UID 2000; Rooted debugging still enabled.
+
 ## December security update1796845291 — 2026-12-09
 
 Exact sources: [release-20261209.xml](../manifests/candidates/release-20261209.xml)

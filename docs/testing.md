@@ -2,7 +2,8 @@
 
 ## Codec2 audio prototype
 
-2026-12-20, local SM-P613 branch only. [Source revisions and limits](port-findings.md#ac-3-and-e-ac-3-codec2-prototype).
+Signed SM-P613 test build `1797866698` (2026-12-21), local branch only.
+[Source revisions and limits](port-findings.md#ac-3-and-e-ac-3-codec2-prototype).
 The resolved checkout differs from RC 1796851512 by the device project and
 two added FFmpeg projects. The workspace has `artifacts/codec2-ac3/resolved.xml`
 and incremental Git bundles for the two local branches. Their parents are
@@ -24,7 +25,18 @@ device `7a781a4` and ffmpeg_codec2 `00f6f65`.
   decoders, 49,152 stereo PCM frames per clip, an audible signal level and end of stream.
   This flag stays off on ordinary builds.
 
-No signed package, install, boot or device checks yet. Check service registration
+The full non-A/B OTA and matching recovery are in the ignored workspace
+directory `artifacts/codec2-ac3/test-20261221/release/`. The package SHA-256 is
+`2bad36227b1f3f8d662854f1ccfda1cf8c2a5a3304f188580f51ced2f0feb87a`.
+All 1,246 revisions matched the prototype. Signed target-files validation,
+strict VINTF, kernel BTF, AVB signatures, component and whole-file signatures,
+recovery trust and ZIP checks passed. The OTA's partition writes matched the
+signed images. The signed vendor image contains both HIDL stores and the
+matching recovery payload. Qualcomm's service, the boot and recovery kernels,
+kernel configuration and DTBO matched RC 1796851512 byte for byte.
+
+Only the January RC was queried over ADB. Installation and boot of the Codec2
+build remain untested. Check service registration
 and restart, codec discovery, SELinux and seccomp logs, seeking, sustained A/V
 sync, 7.1 and JOC fallback, existing video codecs and Plex Direct Play. Confirm
 the Plex server reports the audio track playing without transcoding.

@@ -51,9 +51,23 @@ class Codec2Audio(unittest.TestCase):
                        {'eos': False}, {'input_samples': 31}, {'pcm_frames': 47616}):
             with self.subTest(change=change):
                 self.runner.probe = Mock(return_value={**self.result, **change})
-                self.runner.check_ac3('eac3')
+                self.runner.check_surround('eac3')
                 self.runner.probe.assert_called_once_with(
                     'decode-audio', f'{smoke.DEVICE_MEDIA}/eac3.mp4', timeout=35)
+                self.assertEqual(self.runner.results[-1]['status'], 'FAIL' if change else 'PASS')
+
+    @patch('builtins.print', new=Mock())
+    @patch.object(smoke.subprocess, 'run')
+    def test_dts_core_from_matroska(self, run):
+        result = dict(self.result, mime='audio/vnd.dts', decoder='c2.ffmpeg.dts.decoder',
+                      input_samples=96)
+        for change in ({}, {'mime': 'audio/vnd.dts.hd'}, {'input_samples': 95},
+                       {'pcm_frames': 48640}, {'decoder': 'other'}, {'eos': False}):
+            with self.subTest(change=change):
+                self.runner.probe = Mock(return_value={**result, **change})
+                self.runner.check_surround('dts')
+                self.runner.probe.assert_called_once_with(
+                    'decode-audio', f'{smoke.DEVICE_MEDIA}/dts.mka', timeout=35)
                 self.assertEqual(self.runner.results[-1]['status'], 'FAIL' if change else 'PASS')
 
 

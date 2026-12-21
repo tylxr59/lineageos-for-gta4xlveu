@@ -45,10 +45,11 @@ public class Smoke {
             switch (cmd) {
                 case "loopback": result = loopback(Integer.parseInt(arg(args, 1, "1")), Double.parseDouble(arg(args, 2, "0.25")), Integer.parseInt(arg(args, 3, "1"))); break;
                 case "camera": result = camera(); break;
-                case "decode": result = decode(arg(args, 1, "/data/local/tmp/smoke.mp4")); break;
+                case "decode": result = decode(arg(args, 1, "/data/local/tmp/smoke.mp4"), false); break;
+                case "decode-audio": result = decode(args[1], true); break;
                 case "hold": result = hold(Integer.parseInt(arg(args, 1, "6")), Integer.parseInt(arg(args, 2, "8"))); break;
                 case "sensors": result = sensors(); break;
-                default: result = "{\"error\":\"usage: loopback [source] [amplitude] [channels] | hold [source] [seconds] | camera | decode file | sensors\"}";
+                default: result = "{\"error\":\"usage: loopback [source] [amplitude] [channels] | hold [source] [seconds] | camera | decode file | decode-audio file | sensors\"}";
             }
         } catch (Throwable t) {
             result = "{\"error\":" + q(t.toString()) + "}";
@@ -265,21 +266,24 @@ public class Smoke {
         return String.format(Locale.ROOT, "\"frames\":%d,\"luma_mean\":%.1f,\"luma_stddev\":%.1f", frames[0], stats[0], stats[1]);
     }
 
-    // Decodes every video frame of a file with the platform-selected decoder.
-    static String decode(String path) throws Exception {
+    // Use the platform-selected decoder so an unexpected fallback is visible.
+    static String decode(String path, boolean audio) throws Exception {
         MediaExtractor ex = new MediaExtractor(); ex.setDataSource(path);
+        String prefix = audio ? "audio/" : "video/";
         int track = -1; MediaFormat fmt = null;
         for (int i = 0; i < ex.getTrackCount(); i++) {
             MediaFormat f = ex.getTrackFormat(i);
-            if (f.getString(MediaFormat.KEY_MIME).startsWith("video/")) { track = i; fmt = f; break; }
+            if (f.getString(MediaFormat.KEY_MIME).startsWith(prefix)) { track = i; fmt = f; break; }
         }
-        if (track < 0) return "{\"error\":\"no video track\"}";
+        if (track < 0) return "{\"error\":\"no matching track\"}";
         ex.selectTrack(track);
         String mime = fmt.getString(MediaFormat.KEY_MIME);
         MediaCodec codec = MediaCodec.createDecoderByType(mime);
         String name = codec.getName();
         codec.configure(fmt, null, null, 0); codec.start();
         MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
+        long pcmBytes = 0;
+        int peak = 0;
         int in = 0, out = 0; boolean inEos = false, outEos = false; long deadline = System.currentTimeMillis() + 20000;
         while (!outEos && System.currentTimeMillis() < deadline) {
             if (!inEos) {
@@ -293,11 +297,27 @@ public class Smoke {
             int ob = codec.dequeueOutputBuffer(info, 10000);
             if (ob >= 0) {
                 if (info.size > 0) out++;
+                if (audio && info.size > 0) {
+                    MediaFormat output = codec.getOutputFormat(ob);
+                    if (output.getInteger(MediaFormat.KEY_CHANNEL_COUNT) != 2 ||
+                            output.getInteger(MediaFormat.KEY_SAMPLE_RATE) != RATE ||
+                            output.getInteger(MediaFormat.KEY_PCM_ENCODING, AudioFormat.ENCODING_PCM_16BIT)
+                                    != AudioFormat.ENCODING_PCM_16BIT || info.size % 4 != 0) {
+                        throw new IllegalStateException("expected 48 kHz stereo PCM16");
+                    }
+                    ByteBuffer pcm = codec.getOutputBuffer(ob).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+                    pcmBytes += info.size;
+                    while (pcm.remaining() >= 2) peak = Math.max(peak, Math.abs((int) pcm.getShort()));
+                }
                 if ((info.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) outEos = true;
                 codec.releaseOutputBuffer(ob, false);
             }
         }
         codec.stop(); codec.release(); ex.release();
+        if (audio) {
+            return String.format(Locale.ROOT, "{\"mime\":%s,\"decoder\":%s,\"input_samples\":%d,\"pcm_frames\":%d,\"peak\":%d,\"eos\":%b}",
+                    q(mime), q(name), in, pcmBytes / 4, peak, outEos);
+        }
         return String.format(Locale.ROOT, "{\"mime\":%s,\"decoder\":%s,\"input_samples\":%d,\"decoded_frames\":%d,\"eos\":%b}",
                 q(mime), q(name), in, out, outEos);
     }

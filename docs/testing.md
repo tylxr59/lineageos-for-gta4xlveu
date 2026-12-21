@@ -1,5 +1,34 @@
 # Test status
 
+## Codec2 audio prototype
+
+2026-12-20, local SM-P613 branch only. [Source revisions and limits](port-findings.md#ac-3-and-e-ac-3-codec2-prototype).
+The resolved checkout differs from RC 1796851512 by the device project and
+two added FFmpeg projects. The workspace has `artifacts/codec2-ac3/resolved.xml`
+and incremental Git bundles for the two local branches. Their parents are
+device `7a781a4` and ffmpeg_codec2 `00f6f65`.
+
+- Android build through the Ubuntu wrapper with `breakfast gta4xlveu userdebug`
+  and `m -j8 android.hardware.media.c2@1.2-service-ffmpeg selinux_policy check-vintf-all vendorimage`.
+  Strict VINTF read the new fragment and reported `COMPATIBLE` with the RC
+  kernel. SELinux checks passed. A read-only image inspection verified the
+  service label `mediacodec_exec`, both HIDL stores, the init file, both seccomp
+  policies, the linked FFmpeg libraries and exactly two FFmpeg decoder entries.
+- `external/ffmpeg_codec2/tests/run-ac3-host` passed with the decoder wrapper
+  under ASan/UBSan, using a host build of pinned FFmpeg 9.0.2 and host FFmpeg
+  9.1. Four grouped 48 kHz 5.1 frames matched separate inputs byte for byte
+  (6,144 stereo PCM frames) for AC-3 at 640 kb/s and E-AC-3 at 768 kb/s.
+  The test also covers a layout change, flush, malformed and oversized inputs.
+- The Android probe compiled to DEX. On an authorized test build, add
+  `--codec2-ac3` to `tools/device-smoke` to require both platform-selected FFmpeg
+  decoders, 49,152 stereo PCM frames per clip, an audible signal level and end of stream.
+  This flag stays off on ordinary builds.
+
+No signed package, install, boot or device checks yet. Check service registration
+and restart, codec discovery, SELinux and seccomp logs, seeking, sustained A/V
+sync, 7.1 and JOC fallback, existing video codecs and Plex Direct Play. Confirm
+the Plex server reports the audio track playing without transcoding.
+
 ## January release candidate1796851512 — 2026-12-09 (not published)
 
 Exact sources: [rc-202601.xml](../manifests/candidates/rc-202601.xml). Same as

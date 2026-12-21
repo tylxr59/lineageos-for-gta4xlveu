@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest>
+  <project name="LineageOS/android_external_ffmpeg" path="external/ffmpeg" remote="github" revision="4528a5d4c49d5d520f843284bbb4e8c9cc1c6e03" upstream="refs/heads/lineage-24.0" />
+  <project name="LineageOS/android_external_ffmpeg_codec2" path="external/ffmpeg_codec2" remote="github" revision="00f6f65c7ef381470efbcfca8c0316bdcdfcffe7" upstream="refs/heads/lineage-24.0" />
+</manifest>

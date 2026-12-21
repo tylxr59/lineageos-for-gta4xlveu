@@ -1,7 +1,9 @@
 import importlib.machinery
 import importlib.util
 from pathlib import Path
+from types import SimpleNamespace
 import unittest
+from unittest.mock import Mock, patch
 
 PATH = Path(__file__).resolve().parent.parent / 'tools/device-smoke'
 loader = importlib.machinery.SourceFileLoader('device_smoke', str(PATH))
@@ -34,6 +36,25 @@ class KernelLogSummary(unittest.TestCase):
     def test_reports_oops(self):
         _, fatal, _ = smoke.summarize_kernel_log('[ 9.0] Unable to handle kernel NULL pointer dereference at 0\n')
         self.assertEqual(len(fatal), 1)
+
+
+class Codec2Audio(unittest.TestCase):
+    def setUp(self):
+        self.runner = smoke.Smoke(SimpleNamespace(serial=None, work='unused'))
+        self.result = dict(mime='audio/eac3', decoder='c2.ffmpeg.eac3.decoder',
+                           input_samples=32, pcm_frames=49152, peak=1234, eos=True)
+
+    @patch('builtins.print', new=Mock())
+    @patch.object(smoke.subprocess, 'run')
+    def test_requires_selected_decoder_and_complete_pcm(self, run):
+        for change in ({}, {'decoder': 'other'}, {'mime': 'audio/ac3'}, {'peak': 0},
+                       {'eos': False}, {'input_samples': 31}, {'pcm_frames': 47616}):
+            with self.subTest(change=change):
+                self.runner.probe = Mock(return_value={**self.result, **change})
+                self.runner.check_ac3('eac3')
+                self.runner.probe.assert_called_once_with(
+                    'decode-audio', f'{smoke.DEVICE_MEDIA}/eac3.mp4', timeout=35)
+                self.assertEqual(self.runner.results[-1]['status'], 'FAIL' if change else 'PASS')
 
 
 if __name__ == '__main__':

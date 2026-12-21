@@ -1,5 +1,38 @@
 # Port findings
 
+## AC-3 and E-AC-3 Codec2 prototype
+
+Local branch `prototype/codec2-ac3` uses the [January RC](../manifests/candidates/rc-202601.xml)
+as its base. The [two-project manifest](../manifests/candidates/codec2-ac3-upstream.xml)
+pins the **upstream inputs**. The following commits also need to be present locally.
+
+| Project | Prototype revision |
+| --- | --- |
+| device/samsung/gta4xlveu | `6e23c9d31d6d280cf060e6775cb587e0df449d6e` |
+| external/ffmpeg_codec2 | `2482e78167cd7704055cf8031059b7e00b46746a` |
+| external/ffmpeg | `4528a5d4c49d5d520f843284bbb4e8c9cc1c6e03` (LineageOS 9.0.2, unchanged) |
+
+The platform selects one Codec2 transport. Qualcomm uses HIDL `default`, so
+the new ARM64 vendor service registers HIDL 1.2 `default1`, allowed by FCM 7.
+It adapts the [former LineageOS service](https://github.com/LineageOS/android_external_ffmpeg_codec2/commit/b2a14bc829e82c315b0415478d15761068a00c03)
+and leaves the AIDL target separate. Init starts it in class `hal` under
+`mediacodec` with the platform Codec2 seccomp policy and the FFmpeg extension.
+The component list and both creation paths accept only AC-3 and E-AC-3.
+The XML attribute `software-codec` prevents a hardware acceleration claim.
+
+The general FFmpeg wrapper takes one decoded frame per work item and describes
+bitrates only through 320 kb/s. This target handles complete syncframes grouped
+in one input, keeps dependent substreams together and downmixes to stereo PCM16
+at the source rate. Each input is limited to 32 KiB and 49,152 output sample
+frames. No passthrough, JOC MIME registration or Atmos rendering is provided.
+
+**Startup risk.** The framework waits for every declared HIDL store. Init can
+restart a failed process, but a persistent failure could block system codec
+discovery. Keep the package, VINTF fragment and audio XML together. Verify
+startup, restart and playback on hardware before considering release. Include
+both pinned FFmpeg projects in security reviews and review distribution rights
+before publication. See [validation](testing.md#codec2-audio-prototype).
+
 The [speaker audio audit](audio-audit.md) records the current vendor calibration,
 TI amplifier route, AudioFX capabilities, unresolved ACDB table errors and the
 checks required before audio tuning. It made no changes to tablet audio settings.

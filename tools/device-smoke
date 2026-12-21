@@ -222,18 +222,19 @@ class Smoke:
                 self.record('camera', check, 'PASS', f'{cam["frames"]} frames, luma {cam["luma_mean"]:.0f}±{cam["luma_stddev"]:.0f}', cam)
 
     def check_surround(self, codec):
-        # Generate exactly 49,152 samples at 48 kHz. Use Matroska for DTS
-        # and disable MP4 edit lists so trim metadata cannot hide lost PCM.
+        # Target 49,152 samples at 48 kHz. AC-3 encoders can append a
+        # padding frame with -frames:a, so keep their one-second source.
+        tone = 'sine=frequency=997:sample_rate=48000'
         if codec == 'dts':
             mime, suffix, frames = 'audio/vnd.dts', 'mka', 96
-            args = ['-c:a', 'dca', '-strict', 'experimental', '-b:a', '1509k']
+            args = ['-c:a', 'dca', '-strict', 'experimental', '-b:a', '1509k', '-frames:a', str(frames)]
         else:
+            tone += ':duration=1'
             mime, suffix, frames = f'audio/{codec}', 'mp4', 32
             args = ['-c:a', codec, '-b:a', AC3_RATES[codec], '-use_editlist', '0']
         path = Path(self.a.work) / 'media' / f'{codec}.{suffix}'
         subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i',
-                        'sine=frequency=997:sample_rate=48000', '-ac', '6',
-                        *args, '-frames:a', str(frames), str(path)],
+                        tone, '-ac', '6', *args, str(path)],
                        check=True, timeout=30)
         remote = f'{DEVICE_MEDIA}/{path.name}'
         subprocess.run(self.adb + ['push', str(path), remote], check=True, capture_output=True, timeout=30)

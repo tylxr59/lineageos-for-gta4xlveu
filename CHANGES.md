@@ -12,9 +12,22 @@ Released entries below passed signed installation and hardware smoke checks
 recorded in [testing](docs/testing.md). Those checks are not exhaustive hardware
 certification. Published releases are immutable; fixes appear in new builds.
 
+## [Codec2 audio prerelease 1797868368](https://github.com/tylxr59/lineageos-for-gta4xlveu/releases/tag/codec2-24.0-20261221-gta4xlveu-1797868368)
+
+Manual SM-P613 test build based on the January kernel candidate. Platform
+security patch 2026-12-01. [Source manifest](manifests/candidates/codec2-dts.xml)
+and [test record](docs/testing.md#codec2-audio-prerelease).
+
+- Added a second Codec2 service for [AC-3 and E-AC-3](https://github.com/tylxr59/android_external_ffmpeg_codec2/commit/2482e78167cd7704055cf8031059b7e00b46746a)
+  and [DTS core](https://github.com/tylxr59/android_external_ffmpeg_codec2/commit/3cd0fd523a8540ec3fbc60714799265514b98d98).
+  It uses FFmpeg to downmix to stereo PCM16 without changing the sample rate.
+- Registered the [service and AC-3 codecs](https://github.com/tylxr59/android_device_samsung_gta4xlveu/commit/6e23c9d31d6d280cf060e6775cb587e0df449d6e)
+  and the [DTS core capabilities](https://github.com/tylxr59/android_device_samsung_gta4xlveu/commit/16533554f66cd46b37f6e64c4584494567118260)
+  alongside Qualcomm's codecs. The stable OTA feed is unchanged.
+
 ## Unreleased
 
-January release candidate 1796851512 (installed on the test tablet, not published).
+January release candidate 1796851512 (tested locally, not published).
 Pins: [rc-202601-forks.xml](manifests/candidates/rc-202601-forks.xml); only the kernel differs from 1796845291.
 
 - Merged the shared LineageOS Qualcomm kernel through `61ab82ce4` (162 commits): the

@@ -1,9 +1,75 @@
 # Test status
 
-## Codec2 audio prototype
+## Codec2 audio prerelease
+
+Build `1797868368` (2026-12-21) adds DTS core to the earlier AC-3/E-AC-3 build.
+[Source revisions and limits](port-findings.md#codec2-audio-prerelease) ·
+[Resolved manifest](../manifests/candidates/codec2-dts.xml).
+All 1,246 project revisions matched the prebuild checkout. Only the device
+and two FFmpeg projects differ from the January kernel candidate.
+
+- `external/ffmpeg_codec2/tests/run-surround-host` passed under ASan and UBSan
+  with pinned FFmpeg 9.0.2 and host FFmpeg 9.1. Grouping four 48 kHz 5.1 cores
+  produced the same 2,048 stereo samples per channel as separate packets.
+  Tests also cover 44.1 kHz stereo, 14-bit and 16-bit packing in both byte
+  orders, extension lengths, truncated frames, flush and AC-3/E-AC-3 regressions.
+- To repeat the on-device codec checks on an authorized SM-P613, use
+  `tools/device-smoke --codec2-ac3 --codec2-dts --expect-timestamp 1797868368`.
+  They require Android's default MediaCodec selection by MIME type, 48 kHz
+  stereo PCM16, non-silent output, exactly 49,152 PCM frames per clip and
+  end of stream. DTS uses a 1,509 kb/s 5.1 Matroska track with 96 cores.
+  AC-3 and E-AC-3 use MP4 with 32 syncframes each.
+
+The full OTA SHA-256 is
+`84a08f5e7b26941f7f32bc546f95b438b7e4704b62dcc85c272c6c0b5058449b`.
+Signed target-files validation, strict VINTF, kernel BTF, AVB, component and
+whole-file signatures, recovery trust and the OTA's partition writes passed.
+The signed vendor image adds 29 files and changes 5 relative to the RC.
+Qualcomm's service, both kernels, kernel configuration and DTBO match RC
+1796851512 byte for byte. The attached FFmpeg source archive is identical to
+`git archive` of `4528a5d`.
+
+**SM-P613 hardware verification, 2026-12-21.** A signed no-wipe sideload over
+AC-3 build 1797866698 finished with recovery status 0. Live boot, DTBO and
+recovery hashes matched the signed images, and the original vbmeta was kept.
+Android, the new recovery and Android again all reported build 1797868368 and
+enforcing SELinux. The data marker survived. The crash buffer was empty. The
+marker and probes were removed afterwards.
+
+- `tools/device-smoke --codec2-ac3 --codec2-dts --root --sleep-wake` recorded
+  33 passes, 2 warnings, 0 failures, 0 skips and 5 manual checks. The
+  warnings were the known SELinux denials (none from `mediacodec`) and the
+  same three kernel warning sites as the RC. Both cameras passed.
+- The FFmpeg store registered as HIDL 1.0–1.2 `default1` beside Qualcomm's
+  `default` and Android's `software`. The service ran as `mediacodec` with
+  `NoNewPrivs=1` and `Seccomp=2`, mapping only `libavcodec` and `libswresample`
+  from FFmpeg.
+- Android listed exactly `c2.ffmpeg.{ac3,eac3,dts}.decoder` and selected them
+  for `audio/ac3`, `audio/eac3` and `audio/vnd.dts`. Separate inputs, grouped
+  inputs of four frames and a seek to 320 ms decoded the expected sample counts
+  to end of stream. DTS passed at 48 kHz 5.1 and 44.1 kHz stereo.
+- A DTS 5.1 + AVC Matroska file decoded all 469 cores (240,128 stereo frames),
+  with `c2.qti.avc.decoder` handling video. Distinct tones showed L, C and SL
+  in the left output and R, C and SR in the right. There was no measurable
+  crosstalk between left and right.
+- One-minute Matroska clips decoded fully. AC-3 and E-AC-3 ran at about 10×
+  real time (1,876 frames each). DTS ran at 3.5× (all 5,626 cores, 2,880,512
+  stereo frames). Every codec costs about 3 ms per buffer, and a DTS core holds
+  only 512 samples. The fixed 20 s deadline in `Smoke.java` is too short for
+  the one-minute DTS clip, so a separate probe measured it without a limit.
+- `ctl.restart` of the FFmpeg service changed its PID while mediaserver and
+  the Qualcomm service kept theirs. Decoder results after the restart and
+  after the recovery round trip matched the first run byte for byte.
+
+Not verified: Plex or other third-party player behaviour, sustained A/V sync
+over a full film, listening quality, DTS-HD tracks that expose only the core,
+and the clean-install path with this recovery.
+
+## Earlier AC-3 and E-AC-3 prototype
 
 Signed SM-P613 test build `1797866698` (2026-12-21), local branch only.
-[Source revisions and limits](port-findings.md#ac-3-and-e-ac-3-codec2-prototype).
+[Source revisions and limits](port-findings.md#codec2-audio-prerelease).
+Device `6e23c9d` and ffmpeg_codec2 `2482e78` were used for this earlier build.
 The resolved checkout differs from RC 1796851512 by the device project and
 two added FFmpeg projects. The workspace has `artifacts/codec2-ac3/resolved.xml`
 and incremental Git bundles for the two local branches. Their parents are

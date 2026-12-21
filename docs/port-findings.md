@@ -1,24 +1,26 @@
 # Port findings
 
-## AC-3 and E-AC-3 Codec2 prototype
+## Codec2 audio prerelease
 
-Local branch `prototype/codec2-ac3` uses the [January RC](../manifests/candidates/rc-202601.xml)
-as its base. The [two-project manifest](../manifests/candidates/codec2-ac3-upstream.xml)
-pins the **upstream inputs**. The following commits also need to be present locally.
+Branch `prototype/codec2-ac3` adds AC-3, E-AC-3 and DTS core to the
+[January kernel candidate](../manifests/candidates/rc-202601.xml).
+The [resolved candidate manifest](../manifests/candidates/codec2-dts.xml)
+pins the following sources. The earlier two-project manifest records the
+upstream starting point only.
 
-| Project | Prototype revision |
+| Project | Revision |
 | --- | --- |
-| device/samsung/gta4xlveu | `6e23c9d31d6d280cf060e6775cb587e0df449d6e` |
-| external/ffmpeg_codec2 | `2482e78167cd7704055cf8031059b7e00b46746a` |
-| external/ffmpeg | `4528a5d4c49d5d520f843284bbb4e8c9cc1c6e03` (LineageOS 9.0.2, unchanged) |
+| device/samsung/gta4xlveu | [1653355](https://github.com/tylxr59/android_device_samsung_gta4xlveu/commit/16533554f66cd46b37f6e64c4584494567118260) |
+| external/ffmpeg_codec2 | [3cd0fd5](https://github.com/tylxr59/android_external_ffmpeg_codec2/commit/3cd0fd523a8540ec3fbc60714799265514b98d98) |
+| external/ffmpeg | [4528a5d](https://github.com/LineageOS/android_external_ffmpeg/commit/4528a5d4c49d5d520f843284bbb4e8c9cc1c6e03) (LineageOS 9.0.2, unchanged) |
 
 The platform selects one Codec2 transport. Qualcomm uses HIDL `default`, so
 the new ARM64 vendor service registers HIDL 1.2 `default1`, allowed by FCM 7.
 It adapts the [former LineageOS service](https://github.com/LineageOS/android_external_ffmpeg_codec2/commit/b2a14bc829e82c315b0415478d15761068a00c03)
 and leaves the AIDL target separate. Init starts it in class `hal` under
 `mediacodec` with the platform Codec2 seccomp policy and the FFmpeg extension.
-The component list and both creation paths accept only AC-3 and E-AC-3.
-Both decoders run on the CPU. On build 1797866698, Android reports
+The component list and both creation paths accept only AC-3, E-AC-3 and DTS core.
+These decoders run on the CPU. On the AC-3/E-AC-3 prototype, Android reported
 `isVendor()=true`, `isHardwareAccelerated()=false` and `isSoftwareOnly()=false`.
 
 The general FFmpeg wrapper takes one decoded frame per work item and describes
@@ -27,12 +29,20 @@ in one input, keeps dependent substreams together and downmixes to stereo PCM16
 at the source rate. Each input is limited to 32 KiB and 49,152 output sample
 frames. No passthrough, JOC MIME registration or Atmos rendering is provided.
 
+Android maps Matroska `A_DTS` to `audio/vnd.dts`. The DCA decoder consumes
+a whole packet after one core, so the wrapper splits grouped cores at their
+declared frame boundaries and skips appended extension data by length. FFmpeg
+runs with `core_only=1`. The advertised limits follow Android's DTS capabilities
+of 44.1 or 48 kHz, up to six input channels and 96–1,524 kb/s. The store does
+not register DTS-HD or DTS-UHD. Tracks exposed separately as `A_DTS/LOSSLESS`
+use a different MIME type. Players can still request transcoding.
+
 **Startup risk.** The framework waits for every declared HIDL store. Both
 decoders worked after boot and a controlled service restart on the SM-P613.
 A persistent startup failure could still block system codec discovery.
 Keep the package, VINTF fragment and audio XML together. Include
 both pinned FFmpeg projects in security reviews and review distribution rights
-before publication. See [validation](testing.md#codec2-audio-prototype).
+before publication. See [validation](testing.md#codec2-audio-prerelease).
 
 The [speaker audio audit](audio-audit.md) records the current vendor calibration,
 TI amplifier route, AudioFX capabilities, unresolved ACDB table errors and the

@@ -18,11 +18,25 @@ An independent, unofficial LineageOS 24.0 / Android 17 port for the Samsung Gala
 > [!WARNING]
 > **SM-P613 only.** Do not flash these images on the 2020 Exynos SM-P610/P615 or the LTE SM-P619.
 
+## Codec2 audio test build
+
+[Download the signed prerelease for SM-P613](https://github.com/tylxr59/lineageos-for-gta4xlveu/releases/tag/codec2-24.0-20261221-gta4xlveu-1797868368)
+to test AC-3, E-AC-3 and DTS core in apps that use Android MediaCodec. Audio
+is decoded locally to stereo. Apps may still transcode or use their own decoders.
+See the [test results](docs/testing.md#codec2-audio-prerelease) and
+[exact sources](manifests/candidates/codec2-dts.xml).
+
+This test build is distributed separately from the stable Updater feed.
+Back up first. If you're already on an older signed release from this project,
+follow the manual [same-key update instructions](docs/installing.md#updates).
+If you're coming from another ROM or signing key, read the first-install guide
+before flashing. To return to stable, wait for a newer signed release.
+
 ## What works
 
 Encrypted data and SELinux enforcing (checked on every release), Wi-Fi, front/rear cameras, speakers, S Pen writing and hover, Bluetooth audio (AAC media + reconnect), USB debugging/MTP/charging, an Assisted GPS toggle for Qualcomm background assistance, and signed OTA updates via **Settings → System → Updater**. See [docs/testing.md](docs/testing.md) for what remains unverified.
 
-## Latest download
+## Latest stable download
 
 **[December security update (`1796845291`)](https://github.com/tylxr59/lineageos-for-gta4xlveu/releases/tag/lineage-24.0-20261209-gta4xlveu-1796845291)** (LineageOS 24.0 / Android 17, platform security patch **2026-12-01**, closed-source vendor firmware at 2025-05-01). Adds the December 2026 Android security fixes and merged upstream LineageOS changes. Every release includes the ROM, matching recovery/vbmeta package, `SHA256SUMS`, and its exact source manifest.
 

@@ -18,7 +18,8 @@ It adapts the [former LineageOS service](https://github.com/LineageOS/android_ex
 and leaves the AIDL target separate. Init starts it in class `hal` under
 `mediacodec` with the platform Codec2 seccomp policy and the FFmpeg extension.
 The component list and both creation paths accept only AC-3 and E-AC-3.
-The XML attribute `software-codec` prevents a hardware acceleration claim.
+Both decoders run on the CPU. On build 1797866698, Android reports
+`isVendor()=true`, `isHardwareAccelerated()=false` and `isSoftwareOnly()=false`.
 
 The general FFmpeg wrapper takes one decoded frame per work item and describes
 bitrates only through 320 kb/s. This target handles complete syncframes grouped
@@ -26,10 +27,10 @@ in one input, keeps dependent substreams together and downmixes to stereo PCM16
 at the source rate. Each input is limited to 32 KiB and 49,152 output sample
 frames. No passthrough, JOC MIME registration or Atmos rendering is provided.
 
-**Startup risk.** The framework waits for every declared HIDL store. Init can
-restart a failed process, but a persistent failure could block system codec
-discovery. Keep the package, VINTF fragment and audio XML together. Verify
-startup, restart and playback on hardware before considering release. Include
+**Startup risk.** The framework waits for every declared HIDL store. Both
+decoders worked after boot and a controlled service restart on the SM-P613.
+A persistent startup failure could still block system codec discovery.
+Keep the package, VINTF fragment and audio XML together. Include
 both pinned FFmpeg projects in security reviews and review distribution rights
 before publication. See [validation](testing.md#codec2-audio-prototype).
 

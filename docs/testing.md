@@ -35,11 +35,37 @@ signed images. The signed vendor image contains both HIDL stores and the
 matching recovery payload. Qualcomm's service, the boot and recovery kernels,
 kernel configuration and DTBO matched RC 1796851512 byte for byte.
 
-Only the January RC was queried over ADB. Installation and boot of the Codec2
-build remain untested. Check service registration
-and restart, codec discovery, SELinux and seccomp logs, seeking, sustained A/V
-sync, 7.1 and JOC fallback, existing video codecs and Plex Direct Play. Confirm
-the Plex server reports the audio track playing without transcoding.
+**SM-P613 hardware verification, 2026-12-21.** A signed no-wipe sideload over
+RC 1796851512 completed with recovery status 0. Live boot, DTBO and recovery
+hashes matched the signed images. The original vbmeta was unchanged. The tablet
+booted Android, then the new recovery and Android again. Both environments
+reported build 1797866698 and enforcing SELinux. Android setup and the test
+marker survived both transitions. After unlock the crash buffer was empty.
+Temporary probes and the marker were removed and ADB returned to shell UID 2000.
+
+- `tools/device-smoke --codec2-ac3 --root --sleep-wake` recorded 31 passes,
+  3 warnings, 0 failures, 0 skips and 5 manual checks. The initially dark rear
+  camera passed on retest. The other warnings were SELinux denials (including
+  shell access to `binderfs_logs` during inspection, none from `mediacodec`)
+  and the same three kernel warning sites as the RC. Video encode and AVC,
+  HEVC, VP9 and AV1 decode passed.
+- The FFmpeg store registered alongside the Qualcomm and Android software
+  stores. The FFmpeg service ran in the `mediacodec` domain with
+  `NoNewPrivs=1` and `Seccomp=2`.
+  MediaCodec selected both FFmpeg decoders by MIME type. Each 48 kHz 5.1 MP4
+  clip produced 49,152 stereo PCM frames. Each one-minute Matroska audio clip
+  produced 2,881,536 PCM frames from 1,876 inputs and reached end of stream.
+- A separate probe checked flush, seek to 320 ms and back, groups of four
+  syncframes, timestamps, sample counts and end of stream on the last input.
+  Its results matched before and after an init restart of the FFmpeg service
+  and again after the recovery round trip. The restart preserved the
+  `mediaserver` process. Local evidence is in
+  `artifacts/codec2-ac3/test-20261221/device/`.
+
+Still unverified are sustained A/V sync, 7.1 and JOC fallback, and whether
+Plex reports Direct Play without audio transcoding. The five hands-on checks
+cover listening quality, Bluetooth headset routing, physical rotation, S Pen
+interaction and powered-off charging.
 
 ## January release candidate1796851512 — 2026-12-09 (not published)
 

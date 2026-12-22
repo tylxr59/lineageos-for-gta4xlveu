@@ -20,6 +20,49 @@ policy fix, Wi-Fi-only tablet configuration and lock-icon overlay. The local man
 upstream platform branch. Do not replace the fixed kernel/device pins with the
 unmodified imported branches.
 
+## Codec2 development
+
+Use [codec2-dev.xml](../manifests/candidates/codec2-dev.xml) for
+[issue #11](https://github.com/tylxr59/lineageos-for-gta4xlveu/issues/11).
+It includes the entire [1797868368 manifest](../manifests/candidates/codec2-dts.xml)
+and changes only the device revision to add the optional FFmpeg store.
+The standard `tools/sync-source pinned` command selects stable.
+
+Run these commands in a configured build environment from an empty Android
+source directory. When reusing a checkout, save local work and check for
+overlapping entries in `.repo/local_manifests` before changing manifests.
+The development manifest already includes both FFmpeg projects.
+
+```sh
+repo init -u https://github.com/tylxr59/lineageos-for-gta4xlveu \
+    -b prototype/codec2-ac3 -m manifests/candidates/codec2-dev.xml \
+    --git-lfs --no-clone-bundle --depth=1
+repo sync --no-tags --optimized-fetch
+source build/envsetup.sh
+breakfast gta4xlveu userdebug
+m -j4 vendorimage check-vintf-all
+```
+
+The default includes the HIDL 1.2 `default1` store for AC-3, E-AC-3 and DTS
+core. For a comparison build, run `export GTA4XLVE_FFMPEG_AUDIO=false`
+before `breakfast` and repeat the build. Run `unset GTA4XLVE_FFMPEG_AUDIO`
+before `breakfast` to restore the default. With the workspace wrapper, pass
+the variable inside Ubuntu, for example
+`tools/ubuntu-run env GTA4XLVE_FFMPEG_AUDIO=false tools/build` for a full build.
+The switch controls vendor packaging. Keep both source projects synced.
+
+Target **`prototype/codec2-ac3`** in each affected repository when opening
+draft PRs. Link related PRs and include the test results for each format.
+
+| Project | Where to contribute |
+| --- | --- |
+| [external/ffmpeg_codec2](https://github.com/tylxr59/android_external_ffmpeg_codec2/tree/prototype/codec2-ac3) | Decoder, component registration and `tests/run-surround-host` |
+| [device/samsung/gta4xlveu](https://github.com/tylxr59/android_device_samsung_gta4xlveu/tree/prototype/codec2-ac3) | Enabled declarations in `configs/media/media_codecs_ffmpeg_audio.xml` |
+| [Build repository](https://github.com/tylxr59/lineageos-for-gta4xlveu/tree/prototype/codec2-ac3) | Manifest pins, device probes and documentation |
+
+Use the same signing identity as your installed development build for local
+updates. The published release ZIP uses this project's private signing keys.
+
 ## Environment
 
 Use Linux x86_64 and the [LineageOS build guidance](https://wiki.lineageos.org/devices/).

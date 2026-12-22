@@ -2,7 +2,7 @@
 
 ## Codec2 audio prerelease
 
-Branch `prototype/codec2-ac3` adds AC-3, E-AC-3 and DTS core to the
+Prerelease `1797868368` adds AC-3, E-AC-3 and DTS core to the
 [January kernel candidate](../manifests/candidates/rc-202601.xml).
 The [resolved candidate manifest](../manifests/candidates/codec2-dts.xml)
 pins the following sources. The earlier two-project manifest records the
@@ -37,12 +37,19 @@ of 44.1 or 48 kHz, up to six input channels and 96–1,524 kb/s. The store does
 not register DTS-HD or DTS-UHD. Tracks exposed separately as `A_DTS/LOSSLESS`
 use a different MIME type. Players can still request transcoding.
 
-**Startup risk.** The framework waits for every declared HIDL store. Both
+**Startup risk.** The framework waits for every declared HIDL store. All three
 decoders worked after boot and a controlled service restart on the SM-P613.
 A persistent startup failure could still block system codec discovery.
 Keep the package, VINTF fragment and audio XML together. Include
 both pinned FFmpeg projects in security reviews and review distribution rights
 before publication. See [validation](testing.md#codec2-audio-prerelease).
+
+The [development branch](building.md#codec2-development) adapts
+[ctackes's switch](https://github.com/ctackes/android_device_samsung_gta4xlveu/commit/6c01bdefe3c44a4469a31cf7dc2c97f9fdceef28)
+to the HIDL 1.2 service. `GTA4XLVE_FFMPEG_AUDIO=false` omits the service
+and its VINTF fragment. The common catalog still includes
+`media_codecs_ffmpeg_audio.xml`, which contains an empty `<Included />`
+in that mode. Add new decoder declarations only to the enabled file.
 
 The [speaker audio audit](audio-audit.md) records the current vendor calibration,
 TI amplifier route, AudioFX capabilities, unresolved ACDB table errors and the

@@ -1,5 +1,27 @@
 # Test status
 
+## Codec2 build switch
+
+On 2026-12-22 the [development manifest](../manifests/candidates/codec2-dev.xml)
+resolved to 1,246 project revisions matching both builds. Only the device
+project changed from the prerelease, to
+[7ab77d5](https://github.com/tylxr59/android_device_samsung_gta4xlveu/commit/7ab77d546d4e3f997f0a48cf1de5ca2448983160).
+The [build instructions](building.md#codec2-development) cover both modes.
+Both incremental `vendorimage check-vintf-all` builds passed strict VINTF.
+
+- With `GTA4XLVE_FFMPEG_AUDIO=false`, the vendor image contained an empty
+  audio include. Its codec list matched the pre-Codec2 device tree. The
+  FFmpeg executable, init file, VINTF fragment, service-specific seccomp
+  policy and three FFmpeg libraries were absent.
+- Restoring the default in the same output directory restored all three
+  decoder declarations and their original limits. The service, init file,
+  VINTF fragment, service policy and libraries matched the signed prerelease
+  byte for byte. Qualcomm's service matched in both images.
+
+The host sanitizer tests passed for all three decoders with FFmpeg 9.0.2.
+These were build and image checks only. The tablet results below apply to
+the earlier signed prerelease.
+
 ## Codec2 audio prerelease
 
 Build `1797868368` (2026-12-21) adds DTS core to the earlier AC-3/E-AC-3 build.

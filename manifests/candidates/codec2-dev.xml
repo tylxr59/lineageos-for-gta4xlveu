@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest>
+  <!-- Keep the published build reproducible while the collaboration branch advances. -->
+  <include name="manifests/candidates/codec2-dts.xml" />
+  <extend-project name="tylxr59/android_device_samsung_gta4xlveu"
+                  path="device/samsung/gta4xlveu"
+                  base-rev="16533554f66cd46b37f6e64c4584494567118260"
+                  revision="7ab77d546d4e3f997f0a48cf1de5ca2448983160" />
+</manifest>

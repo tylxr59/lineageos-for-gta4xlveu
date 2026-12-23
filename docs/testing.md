@@ -26,7 +26,19 @@ to include the DTS-HD reference checks.
 - The [TrueHD 7.1 sample](https://fate-suite.ffmpeg.org/truehd/atmos.thd)
   and [DTS-HD MA 7.1 sample](https://fate-suite.ffmpeg.org/dts/master_audio_7.1_24bit.dts)
   matched the stereo reference individually and in groups of 16, producing
-  5,120 and 600,064 stereo frames respectively.
+  5,120 and 600,064 stereo frames respectively. At 104 packet boundaries in
+  the MA sample, the first 32 packets after a flush matched FFmpeg started
+  at the same boundary. Continuous decoding can differ during preroll.
+
+**Android build and image checks.** A fresh public manifest initialization
+and targeted sync fetched both pinned forks. All 1,246 revisions matched
+both incremental `vendorimage check-vintf-all` builds. Strict VINTF passed
+with the store disabled and enabled. The disabled vendor image omitted
+the service, policy, libraries and declarations. The default image contained
+the HIDL 1.2 service and all six registrations, including both TrueHD names.
+The Qualcomm service matched the signed prerelease byte for byte in both
+images. The enabled image also retained the prerelease FFmpeg libraries,
+init file, VINTF fragment and seccomp policy.
 
 **SM-P613 checks pending.** On the combined build, add `--codec2-hd-discovery`
 to `tools/device-smoke --codec2-ac3 --codec2-dts`. This checks Android's

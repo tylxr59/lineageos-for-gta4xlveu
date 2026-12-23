@@ -22,10 +22,11 @@ unmodified imported branches.
 
 ## Codec2 development
 
-Use [codec2-dev.xml](../manifests/candidates/codec2-dev.xml) for
-[issue #11](https://github.com/tylxr59/lineageos-for-gta4xlveu/issues/11).
-It includes the entire [1797868368 manifest](../manifests/candidates/codec2-dts.xml)
-and changes only the device revision to add the optional FFmpeg store.
+Use [codec2-hd.xml](../manifests/candidates/codec2-hd.xml) to test the combined
+TrueHD and DTS-HD drafts from [issue #11](https://github.com/tylxr59/lineageos-for-gta4xlveu/issues/11).
+It overrides only the device and Codec2 revisions from the
+[development base](../manifests/candidates/codec2-dev.xml). The kernel remains
+at January candidate `dde8ec3` with the December platform.
 The standard `tools/sync-source pinned` command selects stable.
 
 Run these commands in a configured build environment from an empty Android
@@ -35,7 +36,7 @@ The development manifest already includes both FFmpeg projects.
 
 ```sh
 repo init -u https://github.com/tylxr59/lineageos-for-gta4xlveu \
-    -b prototype/codec2-ac3 -m manifests/candidates/codec2-dev.xml \
+    -b integration/codec2-hd -m manifests/candidates/codec2-hd.xml \
     --git-lfs --no-clone-bundle --depth=1
 repo sync --no-tags --optimized-fetch
 source build/envsetup.sh
@@ -43,16 +44,19 @@ breakfast gta4xlveu userdebug
 m -j4 vendorimage check-vintf-all
 ```
 
-The default includes the HIDL 1.2 `default1` store for AC-3, E-AC-3 and DTS
-core. For a comparison build, run `export GTA4XLVE_FFMPEG_AUDIO=false`
+The default HIDL 1.2 `default1` store includes AC-3, E-AC-3, DTS core,
+DTS-HD and two TrueHD MIME types. For a comparison build, run
+`export GTA4XLVE_FFMPEG_AUDIO=false`
 before `breakfast` and repeat the build. Run `unset GTA4XLVE_FFMPEG_AUDIO`
 before `breakfast` to restore the default. With the workspace wrapper, pass
 the variable inside Ubuntu, for example
 `tools/ubuntu-run env GTA4XLVE_FFMPEG_AUDIO=false tools/build` for a full build.
 The switch controls vendor packaging. Keep both source projects synced.
 
-Target **`prototype/codec2-ac3`** in each affected repository when opening
-draft PRs. Link related PRs and include the test results for each format.
+For the original AC-3, E-AC-3 and DTS core development base, use
+`-b prototype/codec2-ac3 -m manifests/candidates/codec2-dev.xml` instead.
+Keep the draft PRs targeting **`prototype/codec2-ac3`** so each format can
+still be reviewed independently.
 
 | Project | Where to contribute |
 | --- | --- |

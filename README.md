@@ -26,9 +26,11 @@ is decoded locally to stereo. Apps may still transcode or use their own decoders
 See the [test results](docs/testing.md#codec2-audio-prerelease) and
 [exact sources](manifests/candidates/codec2-dts.xml).
 
-**Working on the next build?** Use the [Codec2 development instructions](docs/building.md#codec2-development)
-for the pinned manifest, build switch and pull request targets. The published
-ZIP predates the switch.
+**Testing TrueHD and DTS-HD?** The [integration manifest](manifests/candidates/codec2-hd.xml)
+combines both formats with the January kernel candidate. See the
+[build instructions](docs/building.md#codec2-development) and
+[test status](docs/testing.md#codec2-hd-integration). The signed ZIP above
+predates both additions and the build switch.
 
 This test build is distributed separately from the stable Updater feed.
 Back up first. If you're already on an older signed release from this project,

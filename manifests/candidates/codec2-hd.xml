@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest>
+  <!-- Keep the development base and both original PR targets intact. -->
+  <include name="manifests/candidates/codec2-dev.xml" />
+  <extend-project name="tylxr59/android_external_ffmpeg_codec2"
+                  path="external/ffmpeg_codec2"
+                  base-rev="3cd0fd523a8540ec3fbc60714799265514b98d98"
+                  revision="f95c8d470a2fea2ccb37610eabfa58b3ba960f4a"
+                  upstream="refs/heads/integration/codec2-hd" />
+  <extend-project name="tylxr59/android_device_samsung_gta4xlveu"
+                  path="device/samsung/gta4xlveu"
+                  base-rev="7ab77d546d4e3f997f0a48cf1de5ca2448983160"
+                  revision="0ec24eb6ec8353d576f10a4c962bf4a0f7499ab2"
+                  upstream="refs/heads/integration/codec2-hd" />
+</manifest>

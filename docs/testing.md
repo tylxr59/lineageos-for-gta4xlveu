@@ -40,13 +40,47 @@ The Qualcomm service matched the signed prerelease byte for byte in both
 images. The enabled image also retained the prerelease FFmpeg libraries,
 init file, VINTF fragment and seccomp policy.
 
-**SM-P613 checks pending.** On the combined build, add `--codec2-hd-discovery`
-to `tools/device-smoke --codec2-ac3 --codec2-dts`. This checks Android's
-`findDecoderForFormat` at 48 kHz with eight channels for both TrueHD names
-and DTS-HD. It reports explicit HRA and MA profile mismatches as warnings
-because the component currently omits profile declarations. The probe was
-compiled to DEX. Playback still needs separate direct MediaCodec tests,
-Matroska track selection, Plex audio decisions, seeks and sustained A/V sync.
+**Signed test build 1798031387, 2026-12-23.** Local artifacts are under
+`artifacts/codec2-hd/test-20261223/`. The full OTA SHA-256 is
+`59034a12de5032a98ee034b2ae47d6f51ced3444e1718a6875587f1f0eab7705`.
+All 1,246 source revisions matched. Signed target-files, strict VINTF, BTF,
+component and whole-file signatures, AVB, recovery trust and OTA partition
+writes passed. The kernel, kernel configuration and DTBO matched RC 1796851512.
+
+**SM-P613.** Recovery installed the full update over 1797868368 with status 0.
+Android booted and unlocked with the data marker, setup, encryption and SELinux
+enforcing intact. Live boot, DTBO and recovery hashes matched the signed build.
+The original vbmeta remained installed. The new recovery itself has yet to boot.
+
+- Direct MediaCodec tests passed 24 cases before and after restarting the
+  FFmpeg service. The Qualcomm service and mediaserver kept their PIDs.
+  Individual and grouped input produced stereo PCM16 within one sample value
+  of the host reference at 48, 96 and 192 kHz. Both TrueHD names passed
+  seek tests including negative preroll. DTS-HD covered HRA, MA, coreless MA
+  and a 7.1 MA clip with 1,172 packets and 600,064 stereo frames.
+- AC-3, E-AC-3 and DTS core passed grouped input, seek, flush and one-minute
+  decoding. DTS stereo routing and 150 frames of Qualcomm AVC decoding
+  passed on a shared Matroska file.
+- For both MA clips, Android selected the HD decoder with `A_DTS/LOSSLESS`
+  and decoded 3,072 stereo frames each. With identical audio under `A_DTS`,
+  the coreless clip failed and the core-backed clip played only its core.
+  Explicit DTS-HD HRA and MA profile lookups found no decoder, while the
+  same 48 kHz eight-channel format without a profile selected DTS-HD.
+
+The hardware run used `tools/device-smoke --codec2-ac3 --codec2-dts
+--codec2-hd-discovery --root --sleep-wake` with build and marker checks.
+It recorded 34 passes, five warnings, one failure, no skips and five manual
+checks. The initial sleep check missed a power-button wake just before
+sampling. The system log confirmed sleep and wake, and the repeat passed.
+Warnings covered both DTS-HD profiles, the same SELinux denial categories
+and three kernel warning sites as the prerelease, and black rear camera
+frames. The rear stream stayed black on two retries. A repeat with the
+lens confirmed clear and lit is pending. Both front streams passed. There
+were no crash entries or denials from the codec domain. Temporary probes
+and the marker were removed.
+USB, ADB privilege and stay-awake settings returned to their initial states.
+
+Plex audio decisions, listening quality and sustained movie A/V sync remain untested.
 
 ## Codec2 build switch
 

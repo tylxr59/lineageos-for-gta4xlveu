@@ -16,11 +16,14 @@ preroll. DTS-HD uses `audio/vnd.dts.hd` and accepts complete core-plus-extension
 or coreless packets grouped up to 128 KiB. The ordinary DTS path stays
 core-only with a 32 KiB limit.
 
-The platform Matroska extractor maps `A_DTS` to ordinary DTS even when the
-file contains DTS-HD MA. FFmpeg wrote that label for both coreless and
-core-backed MA samples. Such tracks can lose the extension or fail without
-a core. Players that inspect the payload may select the HD decoder directly.
-Record the extractor MIME type and actual decoder alongside [playback results](testing.md#codec2-hd-integration).
+On the SM-P613, Android's Matroska extractor mapped FFmpeg's `A_DTS`
+label to ordinary DTS even for DTS-HD MA. The core-backed track played
+through the core decoder and the coreless track failed. Changing the label
+to `A_DTS/LOSSLESS` while keeping the audio bytes intact selected the HD
+decoder for both. Players that inspect the payload can also request the
+HD decoder directly. Explicit HRA and MA profile lookups returned no match.
+Record the track MIME, requested profile and actual decoder separately
+when collecting [playback results](testing.md#codec2-hd-integration).
 
 ## Codec2 audio prerelease
 

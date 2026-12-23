@@ -1,5 +1,41 @@
 # Test status
 
+## Codec2 HD integration
+
+The [combined manifest](../manifests/candidates/codec2-hd.xml) pins
+[Codec2 f95c8d4](https://github.com/tylxr59/android_external_ffmpeg_codec2/commit/f95c8d470a2fea2ccb37610eabfa58b3ba960f4a)
+and [device 0ec24eb](https://github.com/tylxr59/android_device_samsung_gta4xlveu/commit/0ec24eb6ec8353d576f10a4c962bf4a0f7499ab2).
+The [build instructions](building.md#codec2-development) cover both switch settings.
+
+**Host checks, 2026-12-22.** The combined wrapper passed ASan and UBSan
+tests with the pinned FFmpeg 9.0.2 libraries and host FFmpeg 9.1. From the
+Android source root, run `external/ffmpeg_codec2/tests/run-surround-host`.
+Set `FFMPEG_PREFIX` to a host installation with AC-3, E-AC-3, DCA and TrueHD
+decoding. The CLI on PATH needs the corresponding encoders. Set
+`DTS_HD_SAMPLES` to a directory containing the four `.dtshd` files named in
+the script from the [FFmpeg FATE suite](https://fate-suite.ffmpeg.org/dts/dcadec-suite/)
+to include the DTS-HD reference checks.
+
+- Generated TrueHD at 48, 96 and 192 kHz passed individual and grouped input,
+  flush, malformed input and post-seek timestamp checks including negative preroll.
+  AC-3, E-AC-3 and DTS core regressions passed.
+- An additional host comparison covered 19 DTS vectors up to 192 kHz. All
+  matched stereo PCM16 using the same default downmix matrix. FFmpeg 9.1
+  can apply embedded mix coefficients, so the reference command clears frame
+  side data before mixing. The decoder's mixing policy is unchanged.
+- The [TrueHD 7.1 sample](https://fate-suite.ffmpeg.org/truehd/atmos.thd)
+  and [DTS-HD MA 7.1 sample](https://fate-suite.ffmpeg.org/dts/master_audio_7.1_24bit.dts)
+  matched the stereo reference individually and in groups of 16, producing
+  5,120 and 600,064 stereo frames respectively.
+
+**SM-P613 checks pending.** On the combined build, add `--codec2-hd-discovery`
+to `tools/device-smoke --codec2-ac3 --codec2-dts`. This checks Android's
+`findDecoderForFormat` at 48 kHz with eight channels for both TrueHD names
+and DTS-HD. It reports explicit HRA and MA profile mismatches as warnings
+because the component currently omits profile declarations. The probe was
+compiled to DEX. Playback still needs separate direct MediaCodec tests,
+Matroska track selection, Plex audio decisions, seeks and sustained A/V sync.
+
 ## Codec2 build switch
 
 On 2026-12-22 the [development manifest](../manifests/candidates/codec2-dev.xml)

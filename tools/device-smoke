@@ -245,6 +245,16 @@ class Smoke:
         self.record('audio', f'decode {codec}', 'PASS' if ok else 'FAIL',
                     f'{r["decoder"]}, {r["pcm_frames"]} stereo frames, peak {r["peak"]}', r)
 
+    def check_hd_discovery(self):
+        selected = self.probe('hd-discovery')
+        for key in ('truehd', 'truehd.media3', 'dts.hd', 'hra', 'ma'):
+            profile = key in ('hra', 'ma')
+            codec = 'dts.hd' if profile else key
+            decoder = selected.get(key)
+            status = 'PASS' if decoder == f'c2.ffmpeg.{codec}.decoder' else ('WARN' if profile else 'FAIL')
+            label = f'DTS-HD profile {key.upper()}' if profile else key
+            self.record('audio', f'discover {label}', status, decoder or 'no matching decoder')
+
     def check_video(self, made):
         self.sh(f'rm -f {DEVICE_MEDIA}/screen.mp4; mkdir -p {DEVICE_MEDIA}')
         self.sh('input keyevent KEYCODE_WAKEUP')  # screenrecord needs a lit display
@@ -415,6 +425,8 @@ class Smoke:
                     self.run('audio', f'decode {codec}', lambda c=codec: self.check_surround(c))
             if self.a.codec2_dts:
                 self.run('audio', 'decode dts', lambda: self.check_surround('dts'))
+            if self.a.codec2_hd_discovery:
+                self.run('audio', 'HD decoder discovery', self.check_hd_discovery)
             print('Camera:', flush=True); self.run('camera', 'cameras', self.check_camera)
             print('Video:', flush=True); self.run('video', 'codecs', lambda: self.check_video(made))
             print('Sensors and input:', flush=True); self.run('sensors', 'sensors/input', self.check_input_sensors)
@@ -443,6 +455,8 @@ def main():
     p.add_argument('--amplitude', type=float, default=0.25, help='loopback tone amplitude (0-1)')
     p.add_argument('--codec2-ac3', action='store_true', help='require the prototype AC-3 and E-AC-3 decoders')
     p.add_argument('--codec2-dts', action='store_true', help='require DTS core decoding from Matroska')
+    p.add_argument('--codec2-hd-discovery', action='store_true',
+                   help='check TrueHD and DTS-HD format selection and report HRA/MA profile lookup')
     p.add_argument('--root', action='store_true', help='also run root-only kernel checks (needs Rooted debugging)')
     p.add_argument('--sleep-wake', action='store_true', help='turn the screen off and back on (locks the tablet)')
     p.add_argument('--sleep-seconds', type=int, default=15)

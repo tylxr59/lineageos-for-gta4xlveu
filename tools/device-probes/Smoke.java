@@ -17,6 +17,8 @@ import android.media.AudioTrack;
 import android.media.Image;
 import android.media.ImageReader;
 import android.media.MediaCodec;
+import android.media.MediaCodecInfo.CodecProfileLevel;
+import android.media.MediaCodecList;
 import android.media.MediaExtractor;
 import android.media.MediaFormat;
 import android.os.Handler;
@@ -47,9 +49,10 @@ public class Smoke {
                 case "camera": result = camera(); break;
                 case "decode": result = decode(arg(args, 1, "/data/local/tmp/smoke.mp4"), false); break;
                 case "decode-audio": result = decode(args[1], true); break;
+                case "hd-discovery": result = hdDiscovery(); break;
                 case "hold": result = hold(Integer.parseInt(arg(args, 1, "6")), Integer.parseInt(arg(args, 2, "8"))); break;
                 case "sensors": result = sensors(); break;
-                default: result = "{\"error\":\"usage: loopback [source] [amplitude] [channels] | hold [source] [seconds] | camera | decode file | decode-audio file | sensors\"}";
+                default: result = "{\"error\":\"usage: loopback [source] [amplitude] [channels] | hold [source] [seconds] | camera | decode file | decode-audio file | hd-discovery | sensors\"}";
             }
         } catch (Throwable t) {
             result = "{\"error\":" + q(t.toString()) + "}";
@@ -264,6 +267,23 @@ public class Smoke {
         ses.get().close(); dev.get().close(); reader.close();
         if (!ok) return "\"error\":\"no frame after capture\",\"frames\":" + frames[0];
         return String.format(Locale.ROOT, "\"frames\":%d,\"luma_mean\":%.1f,\"luma_stddev\":%.1f", frames[0], stats[0], stats[1]);
+    }
+
+    // Check format-based selection separately from extraction and playback.
+    static String hdDiscovery() throws org.json.JSONException {
+        MediaCodecList codecs = new MediaCodecList(MediaCodecList.REGULAR_CODECS);
+        MediaFormat dts = MediaFormat.createAudioFormat("audio/vnd.dts.hd", RATE, 8);
+        org.json.JSONObject result = new org.json.JSONObject();
+        result.put("truehd", codecs.findDecoderForFormat(
+                MediaFormat.createAudioFormat("audio/vnd.dolby.mlp", RATE, 8)));
+        result.put("truehd.media3", codecs.findDecoderForFormat(
+                MediaFormat.createAudioFormat("audio/true-hd", RATE, 8)));
+        result.put("dts.hd", codecs.findDecoderForFormat(dts));
+        dts.setInteger(MediaFormat.KEY_PROFILE, CodecProfileLevel.DTS_HDProfileHRA);
+        result.put("hra", codecs.findDecoderForFormat(dts));
+        dts.setInteger(MediaFormat.KEY_PROFILE, CodecProfileLevel.DTS_HDProfileMA);
+        result.put("ma", codecs.findDecoderForFormat(dts));
+        return result.toString();
     }
 
     // Use the platform-selected decoder so an unexpected fallback is visible.

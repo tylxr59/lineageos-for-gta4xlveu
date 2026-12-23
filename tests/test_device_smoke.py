@@ -45,6 +45,22 @@ class Codec2Audio(unittest.TestCase):
                            input_samples=32, pcm_frames=49152, peak=1234, eos=True)
 
     @patch('builtins.print', new=Mock())
+    def test_hd_discovery_separates_format_and_profile_lookups(self):
+        hd = 'c2.ffmpeg.dts.hd.decoder'
+        selected = {'truehd': 'c2.ffmpeg.truehd.decoder', 'truehd.media3': 'c2.ffmpeg.truehd.media3.decoder',
+                    'dts.hd': hd, 'hra': hd, 'ma': hd}
+        for key, status in [('truehd', 'FAIL'), ('truehd.media3', 'FAIL'), ('dts.hd', 'FAIL'),
+                            ('hra', 'WARN'), ('ma', 'WARN')]:
+            with self.subTest(key=key):
+                result = selected.copy()
+                del result[key]
+                self.runner.probe = Mock(return_value=result)
+                self.runner.check_hd_discovery()
+                self.runner.probe.assert_called_once_with('hd-discovery')
+                self.assertEqual([r['status'] for r in self.runner.results[-5:]],
+                                 [status if k == key else 'PASS' for k in selected])
+
+    @patch('builtins.print', new=Mock())
     @patch.object(smoke.subprocess, 'run')
     def test_requires_selected_decoder_and_complete_pcm(self, run):
         for change in ({}, {'decoder': 'other'}, {'mime': 'audio/ac3'}, {'peak': 0},

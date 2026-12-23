@@ -1,5 +1,27 @@
 # Port findings
 
+## Codec2 HD integration
+
+The [combined candidate](../manifests/candidates/codec2-hd.xml) adds
+ctackes's [TrueHD](https://github.com/tylxr59/android_external_ffmpeg_codec2/pull/1)
+and [DTS-HD](https://github.com/tylxr59/android_external_ffmpeg_codec2/pull/2)
+decoders to the optional HIDL store. Both downmix to stereo PCM16 at the
+source rate. Atmos object rendering and bitstream passthrough remain outside
+the scope of this store.
+
+TrueHD accepts Android's `audio/vnd.dolby.mlp` and Media3's `audio/true-hd`.
+After a flush the decoder waits for major sync. Only skipped units in the
+first group that produces PCM shift its timestamp, including during negative
+preroll. DTS-HD uses `audio/vnd.dts.hd` and accepts complete core-plus-extension
+or coreless packets grouped up to 128 KiB. The ordinary DTS path stays
+core-only with a 32 KiB limit.
+
+The platform Matroska extractor maps `A_DTS` to ordinary DTS even when the
+file contains DTS-HD MA. FFmpeg wrote that label for both coreless and
+core-backed MA samples. Such tracks can lose the extension or fail without
+a core. Players that inspect the payload may select the HD decoder directly.
+Record the extractor MIME type and actual decoder alongside [playback results](testing.md#codec2-hd-integration).
+
 ## Codec2 audio prerelease
 
 Prerelease `1797868368` adds AC-3, E-AC-3 and DTS core to the

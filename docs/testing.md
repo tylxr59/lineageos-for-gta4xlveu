@@ -74,10 +74,11 @@ checks. The initial sleep check missed a power-button wake just before
 sampling. The system log confirmed sleep and wake, and the repeat passed.
 Warnings covered both DTS-HD profiles, the same SELinux denial categories
 and three kernel warning sites as the prerelease, and black rear camera
-frames. The rear stream stayed black on two retries. A repeat with the
-lens confirmed clear and lit is pending. Both front streams passed. There
-were no crash entries or denials from the codec domain. Temporary probes
-and the marker were removed.
+frames. The rear stream stayed black on two retries. After the owner cleared
+the lens, the rear camera passed with 21 frames and a final frame luma
+standard deviation of 50.2, up from 0.0. Both front streams also passed.
+There were no crash entries or denials from the codec domain. Temporary
+probes and the marker were removed.
 USB, ADB privilege and stay-awake settings returned to their initial states.
 
 Plex audio decisions, listening quality and sustained movie A/V sync remain untested.

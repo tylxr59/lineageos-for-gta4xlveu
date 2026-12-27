@@ -49,16 +49,19 @@ class Codec2Audio(unittest.TestCase):
         hd = 'c2.ffmpeg.dts.hd.decoder'
         selected = {'truehd': 'c2.ffmpeg.truehd.decoder', 'truehd.media3': 'c2.ffmpeg.truehd.media3.decoder',
                     'dts.hd': hd, 'hra': hd, 'ma': hd}
-        for key, status in [('truehd', 'FAIL'), ('truehd.media3', 'FAIL'), ('dts.hd', 'FAIL'),
-                            ('hra', 'WARN'), ('ma', 'WARN')]:
-            with self.subTest(key=key):
-                result = selected.copy()
-                del result[key]
-                self.runner.probe = Mock(return_value=result)
-                self.runner.check_hd_discovery()
-                self.runner.probe.assert_called_once_with('hd-discovery')
-                self.assertEqual([r['status'] for r in self.runner.results[-5:]],
-                                 [status if k == key else 'PASS' for k in selected])
+        for key in selected:
+            for decoder in (None, 'c2.ffmpeg.dts.decoder', selected[key]):
+                with self.subTest(key=key, decoder=decoder):
+                    result = selected.copy()
+                    if decoder is None:
+                        del result[key]
+                    else:
+                        result[key] = decoder
+                    self.runner.probe = Mock(return_value=result)
+                    self.runner.check_hd_discovery()
+                    self.runner.probe.assert_called_once_with('hd-discovery')
+                    self.assertEqual([r['status'] for r in self.runner.results[-5:]],
+                                     ['PASS' if result.get(k) == v else 'FAIL' for k, v in selected.items()])
 
     @patch('builtins.print', new=Mock())
     @patch.object(smoke.subprocess, 'run')

@@ -251,7 +251,7 @@ class Smoke:
             profile = key in ('hra', 'ma')
             codec = 'dts.hd' if profile else key
             decoder = selected.get(key)
-            status = 'PASS' if decoder == f'c2.ffmpeg.{codec}.decoder' else ('WARN' if profile else 'FAIL')
+            status = 'PASS' if decoder == f'c2.ffmpeg.{codec}.decoder' else 'FAIL'
             label = f'DTS-HD profile {key.upper()}' if profile else key
             self.record('audio', f'discover {label}', status, decoder or 'no matching decoder')
 
@@ -456,7 +456,7 @@ def main():
     p.add_argument('--codec2-ac3', action='store_true', help='require the prototype AC-3 and E-AC-3 decoders')
     p.add_argument('--codec2-dts', action='store_true', help='require DTS core decoding from Matroska')
     p.add_argument('--codec2-hd-discovery', action='store_true',
-                   help='check TrueHD and DTS-HD format selection and report HRA/MA profile lookup')
+                   help='require both TrueHD names and DTS-HD selection with and without HRA/MA profiles')
     p.add_argument('--root', action='store_true', help='also run root-only kernel checks (needs Rooted debugging)')
     p.add_argument('--sleep-wake', action='store_true', help='turn the screen off and back on (locks the tablet)')
     p.add_argument('--sleep-seconds', type=int, default=15)

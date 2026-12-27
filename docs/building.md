@@ -23,10 +23,12 @@ unmodified imported branches.
 ## Codec2 development
 
 Use [codec2-hd.xml](../manifests/candidates/codec2-hd.xml) to test the combined
-TrueHD and DTS-HD drafts from [issue #11](https://github.com/tylxr59/lineageos-for-gta4xlveu/issues/11).
-It overrides only the device and Codec2 revisions from the
+TrueHD and DTS-HD changes from [issue #11](https://github.com/tylxr59/lineageos-for-gta4xlveu/issues/11).
+It overrides the device, Codec2 and frameworks/av revisions from the
 [development base](../manifests/candidates/codec2-dev.xml). The kernel remains
 at January candidate `dde8ec3` with the December platform.
+Keep the framework and decoder pins together. The FFmpeg component uses
+the DTS-HD profile constants defined in the framework fork.
 The standard `tools/sync-source pinned` command selects stable.
 
 Run these commands in a configured build environment from an empty Android
@@ -41,7 +43,7 @@ repo init -u https://github.com/tylxr59/lineageos-for-gta4xlveu \
 repo sync --no-tags --optimized-fetch
 source build/envsetup.sh
 breakfast gta4xlveu userdebug
-m -j4 vendorimage check-vintf-all
+m -j4 ccodec_unit_test systemimage vendorimage check-vintf-all
 ```
 
 The default HIDL 1.2 `default1` store includes AC-3, E-AC-3, DTS core,
@@ -51,18 +53,20 @@ before `breakfast` and repeat the build. Run `unset GTA4XLVE_FFMPEG_AUDIO`
 before `breakfast` to restore the default. With the workspace wrapper, pass
 the variable inside Ubuntu, for example
 `tools/ubuntu-run env GTA4XLVE_FFMPEG_AUDIO=false tools/build` for a full build.
-The switch controls vendor packaging. Keep both source projects synced.
+The switch controls vendor packaging. The framework profile mapper and
+Matroska extractor are built in both modes. Keep both FFmpeg projects synced.
 
 For the original AC-3, E-AC-3 and DTS core development base, use
 `-b prototype/codec2-ac3 -m manifests/candidates/codec2-dev.xml` instead.
-Keep the draft PRs targeting **`prototype/codec2-ac3`** so each format can
-still be reviewed independently.
+The original format drafts target `prototype/codec2-ac3`. Use
+`integration/codec2-hd` for follow-up changes to the combined candidate.
 
 | Project | Where to contribute |
 | --- | --- |
-| [external/ffmpeg_codec2](https://github.com/tylxr59/android_external_ffmpeg_codec2/tree/prototype/codec2-ac3) | Decoder, component registration and `tests/run-surround-host` |
-| [device/samsung/gta4xlveu](https://github.com/tylxr59/android_device_samsung_gta4xlveu/tree/prototype/codec2-ac3) | Enabled declarations in `configs/media/media_codecs_ffmpeg_audio.xml` |
-| [Build repository](https://github.com/tylxr59/lineageos-for-gta4xlveu/tree/prototype/codec2-ac3) | Manifest pins, device probes and documentation |
+| [frameworks/av](https://github.com/tylxr59/android_frameworks_av/tree/integration/codec2-hd) | Profile mapping, Matroska extraction and native tests |
+| [external/ffmpeg_codec2](https://github.com/tylxr59/android_external_ffmpeg_codec2/tree/integration/codec2-hd) | Decoder, component registration and `tests/run-surround-host` |
+| [device/samsung/gta4xlveu](https://github.com/tylxr59/android_device_samsung_gta4xlveu/tree/integration/codec2-hd) | Enabled declarations in `configs/media/media_codecs_ffmpeg_audio.xml` |
+| [Build repository](https://github.com/tylxr59/lineageos-for-gta4xlveu/tree/integration/codec2-hd) | Manifest pins, device probes and documentation |
 
 Use the same signing identity as your installed development build for local
 updates. The published release ZIP uses this project's private signing keys.

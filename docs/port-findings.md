@@ -16,12 +16,26 @@ preroll. DTS-HD uses `audio/vnd.dts.hd` and accepts complete core-plus-extension
 or coreless packets grouped up to 128 KiB. The ordinary DTS path stays
 core-only with a 32 KiB limit.
 
-On the SM-P613, Android's Matroska extractor mapped FFmpeg's `A_DTS`
+On SM-P613 build `1798031387`, Android's Matroska extractor mapped FFmpeg's `A_DTS`
 label to ordinary DTS even for DTS-HD MA. The core-backed track played
 through the core decoder and the coreless track failed. Changing the label
 to `A_DTS/LOSSLESS` while keeping the audio bytes intact selected the HD
 decoder for both. Players that inspect the payload can also request the
 HD decoder directly. Explicit HRA and MA profile lookups returned no match.
+
+The follow-up [framework mapper](https://github.com/tylxr59/android_frameworks_av/pull/1)
+and [component](https://github.com/tylxr59/android_external_ffmpeg_codec2/pull/3)
+let apps request DTS-HD High Resolution Audio or Master Audio explicitly.
+The component advertises only those two profiles. FFmpeg still detects the
+actual profile from the audio packets when the app omits it.
+
+For local Matroska files, the [extractor](https://github.com/tylxr59/android_frameworks_av/pull/2)
+checks generic `A_DTS` tracks for standalone lossless XLL. It scans up to
+32 entries in the first cluster once, retaining earlier blocks so that
+track order cannot consume the budget twice. It inspects at most 260 bytes
+of the first frame per eligible track. WebM, live, caching, prefetching
+and content-encoded inputs skip this check. Core-bearing streams keep the
+ordinary DTS route, so generic core-backed 7.1 lookup remains unresolved.
 Record the track MIME, requested profile and actual decoder separately
 when collecting [playback results](testing.md#codec2-hd-integration).
 

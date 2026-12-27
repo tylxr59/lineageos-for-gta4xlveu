@@ -2,10 +2,60 @@
 
 ## Codec2 HD integration
 
-The [combined manifest](../manifests/candidates/codec2-hd.xml) pins
-[Codec2 f95c8d4](https://github.com/tylxr59/android_external_ffmpeg_codec2/commit/f95c8d470a2fea2ccb37610eabfa58b3ba960f4a)
+The [current candidate](../manifests/candidates/codec2-hd.xml) pins
+[frameworks/av 9156123e](https://github.com/tylxr59/android_frameworks_av/commit/9156123e14c2bbff753327bccf90985366b63d66),
+[Codec2 5ba70aa](https://github.com/tylxr59/android_external_ffmpeg_codec2/commit/5ba70aa53a1b2a82d992c5da63f95a60ebc15b0b)
 and [device 0ec24eb](https://github.com/tylxr59/android_device_samsung_gta4xlveu/commit/0ec24eb6ec8353d576f10a4c962bf4a0f7499ab2).
 The [build instructions](building.md#codec2-development) cover both switch settings.
+
+### Profile and Matroska follow-up, 2026-12-26
+
+All 1,246 revisions from a fresh public manifest initialization matched
+the build checkout. A targeted sync fetched the three pinned forks.
+The default system and vendor images built successfully and passed strict
+VINTF. The system image contained the rebuilt 32-bit and 64-bit mapper
+libraries and the updated Matroska extractor in the media APEX. The vendor
+image contained the rebuilt FFmpeg service and all six registrations.
+The Qualcomm codec service matched the December 22 integration image
+byte for byte. Both ARM and ARM64 `ccodec_unit_test` binaries compiled.
+
+The surround sanitizer suite passed with pinned FFmpeg 9.0.2 and host
+FFmpeg 9.1. All four DTS-HD vectors matched reference stereo PCM16 exactly.
+TrueHD at 48, 96 and 192 kHz, AC-3, E-AC-3 and DTS core also passed.
+
+The Matroska sanitizer suite passed 22 single-track files, the original
+two track orders and four generated cases. Both orders detected the
+coreless track at entry 19. The probe accepted entry 32 and stopped before
+33. The runner now counts preceding core packets because FFmpeg 9.1
+placed the timestamp-based fixtures one entry late.
+
+To reproduce the four generated cases from the Android source root, set
+`samples` to the directory with the two [FATE clips](https://fate-suite.ffmpeg.org/dts/dcadec-suite/).
+
+```sh
+fixtures=$(mktemp -d)
+for name in core_51_24_48_768_0 xll_51_24_48_none; do
+    ffmpeg -v error -i "$samples/$name.dtshd" -c:a copy -f dts "$fixtures/$name.dts"
+    ffmpeg -v error -f dts -i "$fixtures/$name.dts" -c:a copy "$fixtures/$name.mkv"
+done
+CXX="$PWD/prebuilts/clang/host/linux-x86/clang-r596125/bin/clang++" \
+DTS_CORE="$fixtures/core_51_24_48_768_0.mkv" \
+DTS_XLL="$fixtures/xll_51_24_48_none.mkv" \
+    frameworks/av/media/module/extractors/mkv/tests/run-coreless-dts "$fixtures"/*.mkv
+```
+
+**Pending on our SM-P613.** The Java probes compiled to DEX. On the next
+signed candidate, run `tools/device-smoke --codec2-ac3 --codec2-dts --codec2-hd-discovery`.
+The opt-in discovery check now requires both explicit HRA and MA lookups.
+Also run `HdDiscovery --strict` and `MatroskaCheck` with the matched generic
+and lossless controls. Confirm identical PCM, test the native profile
+interface and repeat playback after restarting the service.
+
+### Earlier HD build 1798031387
+
+The [December 23 pins](https://github.com/tylxr59/lineageos-for-gta4xlveu/blob/e057472d00d870fd3103e67c6507fe64c21ee9bc/manifests/candidates/codec2-hd.xml)
+used Codec2 `f95c8d4` and frameworks/av `e0ccec6`. The following tablet
+results predate the profile and extractor changes.
 
 **Host checks, 2026-12-22.** The combined wrapper passed ASan and UBSan
 tests with the pinned FFmpeg 9.0.2 libraries and host FFmpeg 9.1. From the
@@ -450,6 +500,7 @@ Reports from other users, not repeated by the maintainer:
 | Report | Firmware / setup | Result |
 | --- | --- | --- |
 | [#2](https://github.com/tylxr59/lineageos-for-gta4xlveu/issues/2) by [Nokuty](https://github.com/Nokuty) | Build 2026-10-29 (1793279242), clean install from stock `P613XXS8CYE1` (binary 8, CSC PHE), recovery via Odin 3.14.1, MindTheGapps 17.0.0 ARM64 | Boot/setup, Google sign-in/Play Store, Wi-Fi, Bluetooth, touch, S Pen, cameras, audio, rotation, USB debugging/charging passed basic checks; SELinux enforcing. Play Store "not certified"; Play Integrity, banking, Widevine/HD streaming, GApps OTA and endurance untested. |
+| [#2, UMA-111](https://github.com/tylxr59/lineageos-for-gta4xlveu/issues/2#issuecomment-8100522482) | December 9 build `1796845291`, clean install from stock `P613XXS8CYE1` (binary 8, CSC DBT), Heimdall `8378ba4` on Linux and MindTheGapps 17 ARM64 | Android booted with encrypted data and SELinux enforcing. Play Store, Wi-Fi, USB transfers and cameras worked. OTA with GApps remains untested. |
 
 ## OOM event reporting release 1793039898 — 2026-10-26
 

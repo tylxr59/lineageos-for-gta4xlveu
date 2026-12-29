@@ -13,5 +13,5 @@
   <remove-project name="LineageOS/android_hardware_qcom_display" path="hardware/qcom-caf/sm8150/display" />
   <project name="tylxr59/android_hardware_qcom_display" path="hardware/qcom-caf/sm8150/display" remote="los24-forks" revision="4402abfe3b1961d74e16bcd0b08776d321571535" upstream="refs/heads/rc/los24-20261229" />
   <project name="LineageOS/android_external_ffmpeg" path="external/ffmpeg" remote="github" revision="4528a5d4c49d5d520f843284bbb4e8c9cc1c6e03" upstream="refs/heads/lineage-24.0" />
-  <project name="tylxr59/android_external_ffmpeg_codec2" path="external/ffmpeg_codec2" remote="los24-forks" revision="5ba70aa53a1b2a82d992c5da63f95a60ebc15b0b" upstream="refs/heads/integration/codec2-hd" />
+  <project name="tylxr59/android_external_ffmpeg_codec2" path="external/ffmpeg_codec2" remote="los24-forks" revision="429aa0f0a22f584090e76c186594c051483ff099" upstream="refs/heads/rc/los24-20261229" />
 </manifest>

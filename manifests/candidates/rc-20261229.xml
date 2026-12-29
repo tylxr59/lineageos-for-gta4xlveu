@@ -1276,7 +1276,7 @@
     <copyfile src="lk_inc.mk" dest="lk_inc.mk"/>
   </project>
   <project name="tylxr59/android_device_samsung_gta4xlveu" path="device/samsung/gta4xlveu" remote="los24-forks" revision="0ec24eb6ec8353d576f10a4c962bf4a0f7499ab2" upstream="refs/heads/integration/codec2-hd" groups="local::gta4xlveu"/>
-  <project name="tylxr59/android_external_ffmpeg_codec2" path="external/ffmpeg_codec2" remote="los24-forks" revision="5ba70aa53a1b2a82d992c5da63f95a60ebc15b0b" upstream="refs/heads/integration/codec2-hd" groups="local::gta4xlveu"/>
+  <project name="tylxr59/android_external_ffmpeg_codec2" path="external/ffmpeg_codec2" remote="los24-forks" revision="429aa0f0a22f584090e76c186594c051483ff099" upstream="refs/heads/rc/los24-20261229" groups="local::gta4xlveu"/>
   <project name="tylxr59/android_frameworks_av" path="frameworks/av" remote="los24-forks" revision="e871b4e795fe04102ac81b95fd2f6a571df08d72" upstream="refs/heads/rc/los24-20261229" groups="local::gta4xlveu"/>
   <project name="tylxr59/android_hardware_google_pixel" path="hardware/google/pixel" remote="los24-forks" revision="d4f83b63e6f03bfeb7e903c11f689fca9d65788b" upstream="fix/los24-thermal-empty-queries" groups="local::gta4xlveu"/>
   <project name="tylxr59/android_hardware_qcom_display" path="hardware/qcom-caf/sm8150/display" remote="los24-forks" revision="4402abfe3b1961d74e16bcd0b08776d321571535" upstream="refs/heads/rc/los24-20261229" groups="local::gta4xlveu"/>

@@ -22,11 +22,13 @@ unmodified imported branches.
 
 ## Codec2 development
 
-Use [codec2-hd.xml](../manifests/candidates/codec2-hd.xml) to test the combined
-TrueHD and DTS-HD changes from [issue #11](https://github.com/tylxr59/lineageos-for-gta4xlveu/issues/11).
-It overrides the device, Codec2 and frameworks/av revisions from the
-[development base](../manifests/candidates/codec2-dev.xml). The kernel remains
-at January candidate `dde8ec3` with the December platform.
+Use [rc-20261229.xml](../manifests/candidates/rc-20261229.xml) to build the
+January candidate with the TrueHD and DTS-HD changes from
+[issue #11](https://github.com/tylxr59/lineageos-for-gta4xlveu/issues/11).
+This manifest pins the December 29 LineageOS 24.0 checkout, including the
+kernel, frameworks/av and CAF display merges on `rc/los24-20261229`.
+The [December 26 integration manifest](../manifests/candidates/codec2-hd.xml)
+preserves the audio changes before those merges.
 Keep the framework and decoder pins together. The FFmpeg component uses
 the DTS-HD profile constants defined in the framework fork.
 The standard `tools/sync-source pinned` command selects stable.
@@ -38,7 +40,7 @@ The development manifest already includes both FFmpeg projects.
 
 ```sh
 repo init -u https://github.com/tylxr59/lineageos-for-gta4xlveu \
-    -b integration/codec2-hd -m manifests/candidates/codec2-hd.xml \
+    -b rc/los24-20261229 -m manifests/candidates/rc-20261229.xml \
     --git-lfs --no-clone-bundle --depth=1
 repo sync --no-tags --optimized-fetch
 source build/envsetup.sh

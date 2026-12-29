@@ -27,8 +27,23 @@ and [test record](docs/testing.md#codec2-audio-prerelease).
 
 ## Unreleased
 
-January release candidate 1796851512 (tested locally, not published).
-Pins: [rc-202601-forks.xml](manifests/candidates/rc-202601-forks.xml); only the kernel differs from 1796845291.
+The [December 29 January candidate](manifests/candidates/rc-20261229.xml)
+combines the kernel and audio work in one LineageOS 24.0 build. The platform
+security patch remains 2026-12-01.
+
+- Added [TrueHD and DTS-HD stereo decoding](docs/port-findings.md#codec2-hd-integration),
+  explicit DTS-HD HRA and MA profile lookup, and detection of coreless
+  lossless DTS in local Matroska files. Unsupported DTS-HD profiles now
+  return an error status.
+- Merged the [eight-group scheduler limit](https://github.com/tylxr59/android_kernel_samsung_gta4xlve/commit/0353a75bf26f787d9c312d77b5bac73b82d4a015),
+  [HIDL audio routing](https://github.com/tylxr59/android_frameworks_av/commit/e871b4e795fe04102ac81b95fd2f6a571df08d72)
+  and [framebuffer resolution tracking](https://github.com/tylxr59/android_hardware_qcom_display/commit/4402abfe3b1961d74e16bcd0b08776d321571535).
+- Updated WebView to 159.0.8154.80, time zone data to 2026f and system
+  certificates. Included upstream fixes for Bluetooth audio interruptions
+  and recovery display mode selection.
+
+The [initial January candidate](manifests/candidates/rc-202601-forks.xml)
+1796851512 changed only the kernel from 1796845291.
 
 - Merged the shared LineageOS Qualcomm kernel through `61ab82ce4` (162 commits): the
   Linux 4.18-era Kconfig/kbuild backport (Kconfig macro language, generated

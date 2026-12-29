@@ -1,5 +1,14 @@
 # Port findings
 
+## Scheduler group limit
+
+On build `1798031387`, the root group and five children exhausted the
+kernel's six schedtune slots. The [LineageOS sm8150 change](https://github.com/LineageOS/android_kernel_qcom_sm8150/commit/4a6b6ab5a1e403c66326d8591d9f8f357c8a1eb7)
+raises the limit to eight. On the same SM-P613 running `1798551444`,
+`/proc/cgroups` reported eight schedtune groups and both
+`/dev/stune/nnapi-hal` and `/dev/stune/foreground-boost` were present.
+The groups were also present on `1798555740`. This confirms group creation. Performance and battery impact remain unmeasured.
+
 ## Codec2 HD integration
 
 The [combined candidate](../manifests/candidates/codec2-hd.xml) adds
@@ -28,6 +37,11 @@ and [component](https://github.com/tylxr59/android_external_ffmpeg_codec2/pull/3
 let apps request DTS-HD High Resolution Audio or Master Audio explicitly.
 The component advertises only those two profiles. FFmpeg still detects the
 actual profile from the audio packets when the app omits it.
+
+`C2SettingResultsBuilder::plus` keeps the status of its left-hand side. The
+profile setter started from `Ok()`, so an unsupported profile returned `C2_OK`
+alongside a field failure on SM-P613. [Codec2 429aa0f](https://github.com/tylxr59/android_external_ffmpeg_codec2/commit/429aa0f0a22f584090e76c186594c051483ff099)
+starts from `BadValue` and still restores the previous value.
 
 For local Matroska files, the [extractor](https://github.com/tylxr59/android_frameworks_av/pull/2)
 checks generic `A_DTS` tracks for standalone lossless XLL. It scans up to

@@ -26,8 +26,8 @@ is decoded locally to stereo. Apps may still transcode or use their own decoders
 See the [test results](docs/testing.md#codec2-audio-prerelease) and
 [exact sources](manifests/candidates/codec2-dts.xml).
 
-**Testing TrueHD and DTS-HD?** The [integration manifest](manifests/candidates/codec2-hd.xml)
-combines both formats with the January kernel candidate. See the
+**Testing TrueHD and DTS-HD?** The [January RC manifest](manifests/candidates/rc-20261229.xml)
+combines both formats with the December 29 LineageOS 24.0 updates. See the
 [build instructions](docs/building.md#codec2-development) and
 [test status](docs/testing.md#codec2-hd-integration). The signed ZIP above
 predates both additions and the build switch.

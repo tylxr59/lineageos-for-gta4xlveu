@@ -1,8 +1,72 @@
 # Test status
 
+## January RC 1798555740, 2026-12-29
+
+This local SM-P613 test build combines the [Codec2 HD integration](#codec2-hd-integration)
+with the December 29 LineageOS 24.0 updates. It uses Android 17 API 37.0
+and the 2026-12-01 platform patch. The stable feed still serves 1796845291.
+The [source manifest](../manifests/candidates/rc-20261229.xml) and
+[fork pins](../manifests/candidates/rc-20261229-forks.xml) include kernel
+`0353a75bf`, frameworks/av `e871b4e7`, CAF display `4402abf` and Codec2
+`429aa0f`. The full OTA SHA-256 is
+`5990aae1efd10e270b1cbdc159cf1b1ae05e2fd38807bd45d8b36e01b421f8e8`.
+
+All 1,247 revisions matched a fresh public manifest initialization and
+the clean build checkout. The NDK ownership, surround and Matroska sanitizer
+tests passed. All four DTS-HD vectors matched the pinned FFmpeg 9.0.2
+reference exactly. The Android build passed strict VINTF. The kernel
+configuration matched 1796851512 byte for byte. BTF validation found
+171,872 types and matching iterator and helper IDs. The compiled kernel
+retained 672 calls to `fortify_panic`.
+
+An earlier signed build that day, 1798551444, had the same sources except
+Codec2 `5ba70aa`. On it `DtsHdDiscovery.DISABLED_FfmpegInterface` failed:
+configuring an unsupported DTS-HD profile returned `C2_OK` with a field failure
+([finding](port-findings.md#codec2-hd-integration)). Codec2 `429aa0f` fixes
+the status. The only vendor files that differ between the two signed builds
+are the FFmpeg service, `recovery.img` and `install-recovery.sh`. The kernel
+is identical.
+
+Signed target-files, strict VINTF, BTF, component and whole-file signatures,
+AVB, recovery trust and OTA partition writes passed for 1798555740.
+
+**SM-P613.** Recovery from 1798551444 installed the full update without
+wiping and reported status 0. Android booted and unlocked with the data
+marker, setup, encryption and SELinux enforcing intact. Live boot, DTBO and
+recovery hashes matched the signed images. The original vbmeta remained
+installed. The 1798555740 recovery itself has yet to boot.
+
+- Both native profile tests passed, including the one that failed earlier.
+  `HdDiscovery --strict` reported no mismatches.
+- 20 alternating `MatroskaCheck` decodes of the generic and lossless labels
+  produced identical PCM. Both track orders selected the HD decoder for the
+  coreless track. A generic core-backed 7.1 track still used the DTS core
+  decoder. With the `A_DTS/LOSSLESS` label it used the HD decoder.
+- All 24 direct TrueHD and DTS-HD cases passed before and after restarting
+  the FFmpeg service. AC-3, E-AC-3 and DTS core passed seek, grouped input
+  and one-minute decoding.
+- MA 7.1 decoded at 3.3 to 4.0 times real time with single packets and 16 to
+  18 times with groups of 16. Build 1798031387 measured 16 to 19 times for
+  groups. The 32 and 43 times seen on 1798551444 did not repeat.
+- The kernel exposed eight schedtune groups. WebView was 159.0.8154.80 and
+  time zone data was 2026f.
+
+`tools/device-smoke --codec2-ac3 --codec2-dts --codec2-hd-discovery --root
+--sleep-wake` recorded 37 passes, two warnings, one failure and five manual
+checks. All three camera streams passed. The failure was the sleep check. The
+log shows a power-button wake 2.5 seconds after sleep, then the lock screen
+dismissed and an app opened, which points to someone using the tablet. With
+the tablet left alone, four 8-second trials and the unmodified check passed.
+The warnings covered the known SELinux denial categories and the same three
+kernel warning sites. The crash buffer was empty, and the codec domain had
+no denials. Probes and the marker were removed.
+
+Bluetooth audio, listening quality, sustained movie A/V sync, Plex decoder
+selection, resolution changes and battery impact remain untested on this build.
+
 ## Codec2 HD integration
 
-The [current candidate](../manifests/candidates/codec2-hd.xml) pins
+The [December 26 integration manifest](../manifests/candidates/codec2-hd.xml) pins
 [frameworks/av 9156123e](https://github.com/tylxr59/android_frameworks_av/commit/9156123e14c2bbff753327bccf90985366b63d66),
 [Codec2 5ba70aa](https://github.com/tylxr59/android_external_ffmpeg_codec2/commit/5ba70aa53a1b2a82d992c5da63f95a60ebc15b0b)
 and [device 0ec24eb](https://github.com/tylxr59/android_device_samsung_gta4xlveu/commit/0ec24eb6ec8353d576f10a4c962bf4a0f7499ab2).
@@ -44,12 +108,10 @@ DTS_XLL="$fixtures/xll_51_24_48_none.mkv" \
     frameworks/av/media/module/extractors/mkv/tests/run-coreless-dts "$fixtures"/*.mkv
 ```
 
-**Pending on our SM-P613.** The Java probes compiled to DEX. On the next
-signed candidate, run `tools/device-smoke --codec2-ac3 --codec2-dts --codec2-hd-discovery`.
-The opt-in discovery check now requires both explicit HRA and MA lookups.
-Also run `HdDiscovery --strict` and `MatroskaCheck` with the matched generic
-and lossless controls. Confirm identical PCM, test the native profile
-interface and repeat playback after restarting the service.
+**SM-P613.** These checks passed on [January RC 1798555740](#january-rc-1798555740-2026-12-29).
+Run `tools/device-smoke --codec2-ac3 --codec2-dts --codec2-hd-discovery`,
+`HdDiscovery --strict`, `MatroskaCheck` with matched generic and lossless
+controls, and the native profile interface test on later candidates.
 
 ### Earlier HD build 1798031387
 
@@ -288,7 +350,7 @@ Plex reports Direct Play without audio transcoding. The five hands-on checks
 cover listening quality, Bluetooth headset routing, physical rotation, S Pen
 interaction and powered-off charging.
 
-## January release candidate1796851512 — 2026-12-09 (not published)
+## Initial January release candidate 1796851512 — 2026-12-09 (not published)
 
 Exact sources: [rc-202601.xml](../manifests/candidates/rc-202601.xml). Same as
 1796845291 except kernel `dde8ec3` (LineageOS `lineage-20` through `61ab82ce4`:

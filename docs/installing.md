@@ -71,10 +71,29 @@ These were reported by users and not repeated by the maintainer:
    ```
 
 7. Wait for recovery to report **Install complete**. ADB may finish its progress
-   display at about 47%; rely on recovery’s result. A signature error is a reason
-   to stop and check the matching package/recovery and published certificate.
+   display at about 47%; rely on recovery’s result. If recovery
+   reports a signature error, stop and follow
+   [these steps](#signature-errors-while-sideloading).
 8. Choose **Reboot system now**. Complete Android setup. The first startup can
    take longer than subsequent boots.
+
+## Signature errors while sideloading
+
+Recovery reports `Signature verification failed` and error 21 for any package
+that fails its check. The cause can be the wrong recovery, a damaged download
+or a bad transfer over USB. If recovery offers to install anyway, choose **No**.
+
+1. Confirm that the ROM and recovery came from the same release.
+2. Check the ZIP against `SHA256SUMS` from that release.
+3. Run `adb version`. If it is older than 37, install the current
+   [Android SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools).
+   Linux distribution packages can be much older.
+4. Sideload again with a different USB cable or port.
+
+One tester hit error 21 with Debian's ADB 34.0.5. The identical ZIP then passed
+the check with ADB 37 ([report](https://github.com/tylxr59/lineageos-for-gta4xlveu/issues/11#issuecomment-8257781269)).
+Whether the older ADB caused the failure is unconfirmed. If the check still
+fails, open an issue and include the recovery log with personal data removed.
 
 ## Optional Google apps
 

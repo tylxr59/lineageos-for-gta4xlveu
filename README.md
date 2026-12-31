@@ -46,7 +46,7 @@ Full walkthrough (including community MindTheGapps notes): [docs/installing.md](
 
 ## Troubleshooting
 
-- **Signature error while sideloading:** Stop and verify that the ROM, recovery, and certificate all came from the same release.
+- **Signature error (error 21) while sideloading:** Never choose to install anyway. Check that the ROM and recovery came from the same release, then follow the [signature error steps](docs/installing.md#signature-errors-while-sideloading).
 - **ADB sideload stops around 47%:** Normal; rely on recovery's **Install complete** message.
 - **Boot failure:** Return to recovery and pull a redacted recovery log before wiping or flashing more partitions.
 - **Heimdall connection failures:** Reboot into a fresh blue Downloading screen for each session.

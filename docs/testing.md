@@ -61,8 +61,29 @@ The warnings covered the known SELinux denial categories and the same three
 kernel warning sites. The crash buffer was empty, and the codec domain had
 no denials. Probes and the marker were removed.
 
-Bluetooth audio, listening quality, sustained movie A/V sync, Plex decoder
-selection, resolution changes and battery impact remain untested on this build.
+On the maintainer's tablet, Bluetooth audio, listening quality, sustained movie
+A/V sync, Plex decoder selection, resolution changes and battery impact remain
+untested on this build.
+
+**Second SM-P613, 2026-12-31.** ctackes built the same RC manifest and
+[reported](https://github.com/tylxr59/lineageos-for-gta4xlveu/issues/11#issuecomment-8256218555)
+no regressions or crashes. The maintainer did not repeat these Plex runs.
+
+- With Plex's Next Player enabled, streamed DTS-HD MA 7.1 and DTS:X 7.1 and
+  downloaded DTS-HD MA 5.1 used `c2.ffmpeg.dts.hd.decoder`. TrueHD 7.1 with
+  Atmos used `c2.ffmpeg.truehd.media3.decoder`. All output stereo PCM.
+  This resolves the earlier uncertainty about streamed DTS-HD in Plex.
+- Dialogue, seeking and A/V sync passed, including five minutes of DTS-HD MA 7.1.
+- A coreless DTS-HD MA 5.1 clip played with Next Player enabled, streamed and
+  downloaded. No Android DTS decoder was observed. With Next Player disabled,
+  streaming transcoded to AAC and downloaded playback did not start. The
+  tester's earlier build behaved the same way.
+- The 32-bit and 64-bit profile tests, the `429aa0f` error status, strict
+  discovery, both Matroska track orders, the 32/33-entry boundary and all 20
+  label comparisons passed.
+- One sideload failed the package signature check with ADB 34.0.5. The same ZIP
+  passed with ADB 37. The cause is unconfirmed. See the
+  [install steps](installing.md#signature-errors-while-sideloading).
 
 ## Codec2 HD integration
 
